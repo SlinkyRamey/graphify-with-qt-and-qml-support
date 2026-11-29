@@ -74,7 +74,7 @@ jobs:
       FALKORDB_PORT: "6379"
     strategy:
       matrix:
-        python-version: ["3.10", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
       - uses: actions/checkout@v6
@@ -229,25 +229,30 @@ jobs:
                   'test_req_qml014_ac03_scoped_watch_shutdown_restores_clocks_on_every_exit[True]',
               },
               'tests.test_upstream_qt_cache_integration': {
-                  # Both predecessor AST epochs must execute for every retained release.
+                  # Retain legacy epochs and both actual schema-46 predecessor namespaces.
                   'test_req_qml003_ac04_qml018_ac05_mixed_cold_warm_serialized_facts',
+                  'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.108-46]',
+                  'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.109-46]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.74-12]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.74-13]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.74-17]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.74-33]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.74-39]',
+                  'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.74-40]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.74-5]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.76-12]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.76-13]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.76-17]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.76-33]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.76-39]',
+                  'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.76-40]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.76-5]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.92-12]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.92-13]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.92-17]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.92-33]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.92-39]',
+                  'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.92-40]',
                   'test_req_qml003_ac04_qml018_ac05_old_namespaces_miss_and_refresh[0.9.92-5]',
                   'test_req_qml011_ac03_ac04_qml018_ac06_upgrade_failure_retains_repairs_repeats',
               },
@@ -265,6 +270,7 @@ jobs:
                   'test_req_qml018_ac06_malformed_admitted_metadata_retains_cohort_and_recovers[watch]',
               },
               'tests.test_upstream_qt_export_integration': {
+                  'test_req_qml014_ac04_typed_semantic_replacement_retains_retry_authority',
                   'test_req_qml_010_ac02_original_parallel_links_retain_qml_direction',
                   'test_req_qml_018_ac04_real_recluster_keeps_parallel_and_qml_links',
                   'test_req_qml_018_ac06_preserved_invalid_link_refuses_replacement[collapsed-False]',

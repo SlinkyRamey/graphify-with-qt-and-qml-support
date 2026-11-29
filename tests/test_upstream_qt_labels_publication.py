@@ -182,7 +182,9 @@ def test_req_qml018_ac06_pending_label_promotion_rolls_back_with_watcher_product
                  ".graphify_root", ".qt_analysis.json", "GRAPH_REPORT.md")
     before = {name: (out / name).read_bytes() for name in names_all}
     cid = int(next(iter(names)))
-    monkeypatch.setattr(graphify.cluster, "cluster", lambda graph: {cid: list(graph.nodes)})
+    # Partition choice is isolated, while the real watcher still supplies its
+    # supported cache owner and reaches pending deletion plus the later fault.
+    monkeypatch.setattr(graphify.cluster, "cluster", lambda graph, *, cache_dir=None: {cid: list(graph.nodes)})
     source.write_text("def alpha():\n    return 1\n\ndef beta():\n    return 2\n", encoding="utf-8")
     original_replace = watch.os_replace_with_fallback
     removed = []

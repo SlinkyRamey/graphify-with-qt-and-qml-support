@@ -22,7 +22,10 @@ def test_advertised_twelve_lanes_equal_actual_wheel_workflow():
     interpreters = ast.literal_eval("[" + python_values.group(1) + "]")
     actual = set(product(operating_systems, interpreters))
     document = (ROOT / "docs/qt-qml/PLATFORM_MATRIX.md").read_text(encoding="utf-8")
-    declared = set(re.findall(r"^\| ((?:ubuntu|windows|macos)-latest) \| (3\.\d+) \|", document, re.MULTILINE))
+    # Historical receipts retain their original interpreter versions. The
+    # current table alone advertises the lanes owned by today's workflow.
+    current = document.split("## Current declared lanes\n", 1)[1].split("## Historical lanes", 1)[0]
+    declared = set(re.findall(r"^\| ((?:ubuntu|windows|macos)-latest) \| (3\.\d+) \|", current, re.MULTILINE))
     assert len(actual) == len(declared) == 12
     assert declared == actual
 
@@ -72,10 +75,11 @@ def test_wheel_runner_keeps_optional_core_and_isolated_offline_smoke_boundaries(
     assert sum(map(len, EXPECTED.values())) == 107
     reviewed = {module.replace(".", "/") + ".py" for module in EXPECTED}
     model_tests = {
-        "test_matlab_assigned_load.py", "test_matlab_control_signature.py",
+        "test_matlab_assigned_load.py", "test_matlab_cli_saved_context.py", "test_matlab_control_signature.py",
         "test_matlab_product_attribution.py", "test_matlab_simulink_pipeline.py",
         "test_matlab_source_boundaries.py", "test_matlab_source_extractor.py",
         "test_simulink_extract.py", "test_simulink_stateflow.py",
+        "test_matlab_watch_context.py", "test_matlab_upstream123_extraction.py",
     }
     native = {Path(path).as_posix() for path in selected_tests(ROOT)}
     assert reviewed | {f"tests/{name}" for name in model_tests} <= native

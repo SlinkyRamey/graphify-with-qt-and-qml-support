@@ -165,9 +165,19 @@ def _same_word_variant(x: str, y: str) -> bool:
     the never-merge-two-distinct-entities bar: "colour"/"color" (5 chars,
     lengths differ) now reads as two words and stays unmerged -- a spelling
     variant kept separate beats a fabricated merge.
+
+    A token that is the other with letters prepended is a derived word, not a
+    typo: "synchronous"/"asynchronous" (JW 97.22), "cyclic"/"acyclic",
+    "reload"/"preload" name opposite or different things, so they never read
+    as variants. Appended letters ("handler"/"handlers") still fall through to
+    Jaro-Winkler. This is the token-level counterpart of the label-level
+    prefix-extension guard (#1201).
     """
     if len(x) == len(y) and DamerauLevenshtein.distance(x, y) <= 1:
         return True   # same-length 1-sub/transposition = typo, even at position 0
+    shorter, longer = sorted((x, y), key=len)
+    if len(shorter) < len(longer) and longer.endswith(shorter):
+        return False  # letters prepended: a derived word (a-synchronous), not a typo
     if min(len(x), len(y)) < 6:
         return False  # short tokens: JW can't separate pane/plane (94.0) from a typo
     return JaroWinkler.normalized_similarity(x, y) * 100 >= _MERGE_THRESHOLD
@@ -971,11 +981,47 @@ def _is_reference_stub(node: dict) -> bool:
     return isinstance(metadata, dict) and metadata.get("graphify_reference_stub") is True
 
 
+def _remap_reference_transport(item: dict, renames: dict, source_key: str) -> None:
+    """Carry an already coherent endpoint frame through one source-owned rename.
+
+    Direction markers/aliases cannot supply foreign identities or repair a
+    rejected promise. Derived storage keys follow only an already valid key.
+    Directed validation still belongs to the caller; reversing physical order
+    here never turns a formerly reversed directed pair into a valid one.
+    """
+    from graphify.graph_direction import logical_endpoints
+    source, target = item.get("source"), item.get("target")
+    pair = logical_endpoints(source, target, item, directed=False)
+
+    def renamed(value):
+        return renames.get((value, source_key), value) if isinstance(value, str) else value
+
+    if pair is None:
+        return
+    # Exact equality preserves the source transport's bool/integer distinction.
+    aliases_agree = all(name not in item or (type(item[name]) is type(old) and item[name] == old)
+                        for name, old in (("from", source), ("to", target)))
+    if not aliases_agree:
+        return
+    # Validate the complete old frame before changing either physical endpoint:
+    # a foreign marker equal to a future renamed ID must remain rejected.
+    for endpoint in ("source", "target"):
+        if endpoint in item:
+            item[endpoint] = renamed(item[endpoint])
+    for name, old in (("from", source), ("to", target), ("_src", pair[0]), ("_tgt", pair[1])):
+        if name in item:
+            item[name] = renamed(old)
+    if isinstance(item.get("key"), str) and isinstance(item.get("relation"), str):
+        from graphify.source_relationships import storage_key
+        if item["key"] == storage_key(*pair, item["relation"]):
+            item["key"] = storage_key(renamed(pair[0]), renamed(pair[1]), item["relation"])
+
+
 def _namespace_reference_stub_collisions(
     nodes: list[dict], edges: list[dict], hyperedges: list[dict] | None,
-    root: Path | None,
+    root: Path | None, *, preserve_saved_semantics: bool = False,
 ) -> tuple[list[dict], list[dict]]:
-    """Keep marked cross-document reference stubs distinct (#4738).
+    """Keep semantic references distinct from another file's defining node.
 
     Semantic extraction marks a node it emitted solely for a referenced entity
     with ``metadata.graphify_reference_stub``. Preserve every marked node under
@@ -986,6 +1032,10 @@ def _namespace_reference_stub_collisions(
     The marker distinguishes reference stubs from two independent documents
     that happen to share an ID. Path specificity cannot make that distinction:
     it regresses genuine nested-path definitions.
+
+    With preserve_saved_semantics, AST-only updates retain saved semantic
+    evidence even when it predates the reference-stub marker. A scan root is
+    required to distinguish source files; full builds keep their definer rules.
     """
     def key(source_file: object) -> str:
         return _rank_path(source_file, root) if isinstance(source_file, str) else ""
@@ -1001,7 +1051,21 @@ def _namespace_reference_stub_collisions(
     for nid, members in by_id.items():
         if len({key(node.get("source_file")) for node in members}) < 2:
             continue
-        stubs = [node for node in members if _is_reference_stub(node)]
+        ast_sources = {
+            key(node.get("source_file")) for node in members
+            if node.get("_origin") == "ast"
+        }
+        stubs = [
+            node for node in members
+            if _is_reference_stub(node) or (
+                preserve_saved_semantics
+                and root is not None
+                and node.get("_origin") == "semantic"
+                and key(node.get("source_file"))
+                and ast_sources
+                and key(node.get("source_file")) not in ast_sources
+            )
+        ]
         if not stubs:
             continue
         source_keys = {key(node.get("source_file")) for node in stubs}
@@ -1017,7 +1081,18 @@ def _namespace_reference_stub_collisions(
         if len(set(candidates.values())) != len(candidates):
             continue
         if any(candidate in taken for candidate in candidates.values()):
-            continue
+            if not preserve_saved_semantics:
+                continue
+            reserved = taken | set(candidates.values())
+            for source_key in sorted(candidates):
+                base = candidates[source_key]
+                candidate = base
+                suffix = 2
+                while candidate in taken or (candidate != base and candidate in reserved):
+                    candidate = f"{base}__{suffix}"
+                    suffix += 1
+                candidates[source_key] = candidate
+                reserved.add(candidate)
         renames.update(((nid, source_key), candidate)
                        for source_key, candidate in candidates.items())
         taken.update(candidates.values())
@@ -1034,12 +1109,10 @@ def _namespace_reference_stub_collisions(
         for item in collection:
             if not isinstance(item, dict):
                 continue
+            if preserve_saved_semantics and item.get("_origin") == "ast":
+                continue
             source_key = key(item.get("source_file"))
-            for endpoint in ("source", "target"):
-                value = item.get(endpoint)
-                replacement = renames.get((value, source_key))
-                if replacement:
-                    item[endpoint] = replacement
+            _remap_reference_transport(item, renames, source_key)
             members = item.get("nodes")
             if isinstance(members, list):
                 item["nodes"] = [renames.get((member, source_key), member)
@@ -1099,6 +1172,7 @@ def deduplicate_entities(
     root: str | Path | None = None,
     hyperedges: "list[dict] | None" = None,
     protected_ids: "set[str] | None" = None,
+    remap_out: "dict[str, str] | None" = None,
 ) -> tuple[list[dict], list[dict]]:
     """Deduplicate near-identical entities in a knowledge graph.
 
@@ -1106,6 +1180,9 @@ def deduplicate_entities(
         nodes: list of node dicts with at minimum {"id": str, "label": str}
         edges: list of edge dicts with {"source": str, "target": str, ...}
         communities: mapping of node_id -> community_id (from cluster())
+        remap_out: if given, filled with ``{merged-away id: surviving id}`` for
+            every node this call dropped. Lets a caller tell a node that was
+            folded into a twin from one that was lost (#4940).
         dedup_llm_backend: if set, use LLM to resolve ambiguous pairs
         root: scan root; ID-collision ranking judges source paths relative to
             it so path form and checkout location cannot flip the survivor (#2532)
@@ -1538,6 +1615,8 @@ def deduplicate_entities(
     if not remap:
         return unique_nodes, edges
 
+    if remap_out is not None:
+        remap_out.update(remap)
     total = len(remap)
     msg = f"[graphify] Deduplicated {total} node(s)"
     # Both counters are reported when non-zero. Previous form nested the fuzzy

@@ -5825,6 +5825,70 @@ remain separately bound and are not added into a fictional single invocation.
 Final raw package/installed/full/corpus/hosted and repository refresh now belong
 to the resulting reviewed source; earlier failed packages/environments stay intact.
 
+### INC-QML-133 — Reviewed upstream 0.9.101 compatibility refresh
+
+Scope decision before manual conflict correction: integrate the frozen upstream
+`8e6a6d2129d4aeffc7a0e9ed79b153f7f057f42b` into the retained contribution branch
+after its fast-forward to verified fork result
+`bcda696f2d1f78844dcfda23b497898077a2b869`. This is the next cohesive reviewed
+update; the completed INC132 proof remains bound to its original source/base/
+checkout. Create one new fork-v8 PR and update the existing upstream PR4682.
+Neither review is automatically merged. Application/global installations and
+the separately pending ScalarAI adoption are outside this maintenance increment.
+
+Affected acceptance: REQ-QML-003-AC04, REQ-QML-010-AC01/AC02/AC03,
+REQ-QML-011-AC01/AC03/AC04, REQ-QML-012-AC01/AC02/AC04,
+REQ-QML-013-AC03, REQ-QML-014-AC01/AC02/AC03/AC04,
+REQ-QML-015-AC01/AC02/AC03, REQ-QML-018-AC05/AC06,
+REQ-QML-022-AC02/AC06 and REQ-CORE-004-AC02/AC03. Incoming generic
+source/evidence behavior is specified by REQ-CORE-006; no additional Qt SDK or
+runtime completeness is inferred.
+
+| Boundary | Success and boundary acceptance | Rejection, failure and recovery |
+| --- | --- | --- |
+| C++ and unrelated extraction | Per-callable receivers, qualified type/alias identities, exact included declaration ownership and language-specific local-callable shadowing compose with Qt member provenance and distinct connection facts. | Conflicting providers and unsupported receivers remain unresolved; malformed input cannot invent a runtime target or erase accepted declarations. |
+| Graph reconciliation | Same-language aliases share the builder's authoritative caller frame; independently sourced semantic evidence survives AST refresh, including same-ID collisions and multi-source aliases. | Cross-language aliases, unproven metadata and invalid typed transport cannot borrow source authority; prior accepted products and accounting survive rejected writes. |
+| Refresh/cache | Native code-only admission, saved semantic contributions and platform-correct cache identity remain consistent. AST41 retires upstream36 and fork40 raw entries while retaining their historical invalidation reasons, independent semantic namespace ownership, Qt policy33 and projection4. Incoming case-correct path hashing can miss historical differently cased semantic keys. | Real cache/write faults reach the current destination and retain/recover the prior graph. Lock availability and controller lifetime keep their existing accepted-product policy; no deadline or assertion is relaxed. |
+| Reviewed delivery | Local focused/full, static/generated, source-matched wheel/core/QML consumers, native source inventory and AST-only repository graph qualify the reviewed source. | Hosted checks belong to the new PR event and actual source/base/checkout; skipped or unexecuted lanes are not passes. Future resulting-commit proof requires a separately authorized merge. |
+
+Ownership: root controls Git, requirements/design/traceability, existing current-
+epoch assertions, native inventory, packaging and PR publication. Delegates own
+disjoint C++ extraction, state/cache, and build/export files plus separate new
+regression modules. All fourteen unrelated coverage/result files have hashed,
+restorable copies under ignored `.venv/upstream-sync-maintenance/20261102-upstream-0101`.
+No second checkout, force-push, protection changes or duplicate workflows.
+
+Status: **Integration implemented; focused local qualification passes; full,
+artifact and hosted verification pending.** Existing checkpoints
+are historical evidence, not acceptance of this source or any new merge result.
+
+Scope refinements recorded during the combined-boundary audit: source-mode
+publication must retain dedup accounting on real failures; semantic collision
+renames must carry validated direction without accidentally curing malformed
+future-ID markers. The separately reproduced preexisting endpoint-alias gap is
+corrected only for promised raw transport, including unused aliases and combined
+chunks. Accepted undirected graph views require a separate bounded physical-order
+adapter, not relaxed raw admission. Windows logical stat-index roots must not
+flush merely because the same physical root has an extended prefix. These are
+REQ-CORE-006-AC02/AC04 and existing Qt persistence/direction criteria; each keeps
+its original failure witness and new automatically collected regression.
+
+The C++ compatibility probes also require specialized constructor rejection to
+precede generic attachment, and included method ownership to precede precise
+free-call routing. Metadata-only Rust crate-boundary transitions exposed a stale
+process-global lookup despite warm raw syntax; one memo per owning resolution
+invocation corrects that lifetime without a new ambient project-root owner.
+REQ-CORE-006-AC01/AC04 and REQ-QML-008-AC02/AC03 retain transition, recovery,
+context immutability and cold/warm witnesses. Ordinary bounded untyped in-file
+legacy resolution is not redefined as proven receiver binding.
+
+The integrated watcher also crossed the static analyzer's control-flow limit.
+After its existing semantic-document matrix and a real dispatch characterization,
+extract one pure same-file semantic-backed-document classification phase, keeping
+inputs/order/fallback, mutable state and persistence owners unchanged. This is a
+bounded analyzability refactor under the same acceptance criteria, not a type-
+ignore, runtime change or unrelated monolith migration.
+
 ### INC-QML-132 — Upstream 0.9.100 integration and authorized fork merge
 
 Scope decision and acceptance matrix before manual conflict correction: integrate
@@ -5915,3 +5979,115 @@ against the pre-gate mutation. A pass obtained by bypassing that parser boundary
 cannot establish acceptance. Hook production behavior and tool qualification
 remain unchanged. New source full/static/generated/native/installed/hosted gates
 must finish independently; all failed and interrupted attempts stay retained.
+
+### INC-QML-134 — Sync the fork with Graphify 0.9.108
+
+Integrate upstream `52cb28218eea0c68d80a9f4b2ae102d2fa63e267` for fork
+`v8` at `bcda696f2d1f78844dcfda23b497898077a2b869`. Reuse the committed
+0.9.101 compatibility checkpoint `fe809a17` in a separate sync branch. This
+covers 309 upstream commits, including 252 beyond the checkpoint. Review in a
+fork-default PR. The separately reviewed MATLAB/Simulink and upstream submission
+branches keep their own scope.
+
+| Boundary | Required acceptance |
+| --- | --- |
+| Source resolution | Preserve C++ branch site provenance and proven member ownership, and use the exact admitted C# body owner (REQ-CORE-006-AC01, REQ-QML-022-AC02/AC06). |
+| Graph consumers and persistence | Preserve logical membership and public Qt search terms, reject malformed transport, and retain transient accounting across failed export (REQ-CORE-006-AC02/AC03, REQ-QML-013-AC04, REQ-QML-014-AC04). |
+| Watch and update | Keep scoped manifest fast paths under a compatible profile, with full refresh on changed policy and tested cache replacement recovery (REQ-CORE-006-AC04, REQ-QML-011-AC01/AC03/AC04). |
+| Packaging and delivery | Use the reconciled lock, authoritative skill generator, separate core/QML installed profiles and the existing hosted platform matrix (REQ-QML-001-AC01/AC03, REQ-CORE-004-AC02/AC03). |
+
+Exit requires targeted source and generated checks, AST-only repository update,
+and exact PR validation. A subsequent authorized fork merge requires separate
+resulting-commit validation. The canonical workspace retains unrelated
+coverage/results with pre-change byte hashes.
+
+### INC-QML-135 — Review Qt 6.12 source attributes and component scope
+
+Compare the Qt 6.12 property system, QObject macros, C++ exposure and QML
+document structure against the implemented static profile. REQ-QML-008-AC05
+and AC06 cover generated bindable accessors and moc include hints.
+REQ-QML-008-AC07 covers literal C++ list-property modifiers and
+REQ-QML-005-AC05 covers explicit bound component scope. Prove each initial
+failure and its source, rejected/ambiguous cases and persisted update behavior.
+SDK internals, preprocessing, generated execution and runtime QML context
+inference remain outside this increment.
+
+Exit requires the named local regressions, adjacent native/QML controls and a
+fresh AST-only repository graph. The fork-default PR provides hosted coverage
+for the combined source and upstream sync on the existing matrix.
+
+### INC-QML-136 — Sync the fork with Graphify 0.9.109
+
+Integrate `d4a5b323ef8501518b82c58a05fe21b35ce24992` and the 21 incoming commits
+after the fork's 0.9.108 merge at `7254f6b7c5b451e4cee1ebd0d013e5ceea784b43`.
+The same branch presents INC-QML-135 and the merged upstream history for
+review against fork `v8`.
+
+| Boundary | Required acceptance |
+| --- | --- |
+| Native and generic source | Preserve literal IDs, declaration/body/include provenance and C# interface dispatch. Verify variadic and Kotlin/Swift/Dart controls (REQ-CORE-006-AC01, REQ-QML-022-AC02/AC06). |
+| Update and source coverage | Retain the last accepted AST slice and structured Qt/QML rejection for failed sources. Keep undispatched/unread semantic evidence out of completed coverage and retry unverified inputs (REQ-CORE-006-AC03/AC04, REQ-QML-011-AC04). |
+| Packaging and migration | Advance both distinct schema-46 producers to AST 47 and retain Qt policy 34. Sync the root lock version, regenerate skills, and run local and hosted checks on the existing profiles (REQ-CORE-006-AC04, REQ-QML-018-AC02). |
+
+During composition, the former normalized-member veto blocked an incoming
+regression for a distinct `Run`/`_Run` pair. The corrected source gate rejects
+shared carriers while permitting exact, separately allocated declaration/body
+pairs through the existing signature and include witnesses.
+
+### INC-QML-137 — Integrate Graphify 0.9.123 and merge into fork v8
+
+Base is fork `3bd94b47eddb3ad570e0c4a358d2d1eb37b2473d`, the completed PR13
+merge. Integrate the 309 upstream commits ending at
+`5d962d2da8a9d8f50d632aaa8686d63dcf2450ff` in the canonical workspace.
+The owner authorized the fork merge after validation in the 29 November
+request. One focused fork-default PR owns its normal validation event.
+
+| Boundary | Acceptance and intended evidence |
+| --- | --- |
+| Native/generic extraction | REQ-CORE-006-AC01 and REQ-QML-022-AC02/AC06 retain original source, precise owners, distinct declarations and unchanged-context resolution alongside new upstream extractors. |
+| Graph/consumer composition | REQ-CORE-006-AC02/AC03 and REQ-QML-014-AC04 retain typed preflight, logical direction, parallel source observations and last valid publication through new graph optimizations. |
+| Cache and update | REQ-CORE-006-AC04, REQ-QML-018-AC02 and REQ-QML-011-AC04 retire both parents and prove refresh, rejection, retry and repeat without stale context. |
+| Supported installations | REQ-QML-001-AC01/AC03 and REQ-CORE-004 preserve four supported Python versions and all three native wheel platforms under the new upstream Python floor. Fresh installed core/QML profiles and authoritative generated validators retain separate receipts. |
+| Delivery | Verify current source/base/tested checkout before the authorized merge, then require automatic validation for the actual resulting v8 commit and compare its ancestry with the fresh upstream tip. |
+
+The prior exact-base optional-wheel run executed and failed three C# recovery
+tests because its supported parser accepted the fixture. Correct the test
+profile to exercise real accepted input and deterministic rejection recovery,
+including the byte-length and newline contracts. Preserve the failed evidence.
+Pre-merge, post-merge and local results identify their own tested revisions.
+
+Composition findings refine the acceptance above. An unmarked generic
+undirected graph has incident dependency reachability from either endpoint;
+the historical raw-iteration-order assertion is corrected to match the
+upstream contract. Explicit source directions and corrupt-marker rejection
+keep their stronger controls. A new partition-cache regression proves that
+moving two parallel facts changes the topology fingerprint and recomputes the
+actual partition. The multiplicity-preserving v2 fingerprint retires v1.
+
+Missing clustered reports regenerate from the accepted full corpus and publish
+through ProductPublication, including actual replacement failure, byte
+retention, recovery and no-change repetition. Supported parser recovery and
+POSIX filename-budget fixtures use their owning stage's compatibility seam.
+
+The first source2c4ad651 hosted native lanes exposed 21 regressions: stale
+preread source snapshots, an overbroad orphan filter, caller-list identity,
+Kotlin package-evidence admission and fixtures for new lexical metadata,
+evidence precedence and partition-cache arguments. Corrected source advances
+AST61/Qt35 and repeats all original assertions. Dedicated tests cover one-use
+freshness, parser-provider rejection, actual parent/preview cache retirement
+and prior-policy rejected-write retention/recovery. Local repair selections
+passed158 C++ cases,166 graph cases,107 JVM/profile cases and158 paired
+epoch/policy cases; these overlap and are not a full-suite total. One adjacent
+Windows symlink fixture cannot execute without symlink privilege; hosted
+Linux/macOS coverage remains required. Normal PR synchronization, followed by
+authorized exact-head merge and actual resulting-commit validation, owns exit.
+
+The full Linux lane also exposed two walked-alias cases where raw finalization
+restored a JavaScript/SQL relationship rejected by ordinary assembly, plus the
+upstream copied-checkout test's incompatible assumption that operational root
+markers never rebase. Preserve REQ-QML-010-AC03 admission at both graph paths,
+and preserve every stable copied product while checking the two required root
+marker updates explicitly. Independent review also reproduced dropped imported
+top-level Kotlin calls in partial scans; preserve callable package admission
+separately from class evidence, with malformed-role controls and cold/warm
+full/partial parity. These findings join the original source's failed evidence.

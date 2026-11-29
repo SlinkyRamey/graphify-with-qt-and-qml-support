@@ -22,8 +22,13 @@ Report the coverage you actually achieved, so a short read is caught instead of 
 top-level "coverage" object mapping each FILE_LIST path you extracted to the number of lines you
 read, e.g. {"coverage": {"docs/plan.md": 452}}. If you could not reach a file's last line, still
 report the count you did read. A short count is recoverable - Step B3 warns, the entry is cached
-as partial, and the next --update retries the file - whereas a missing entry is indistinguishable
-from a complete read.
+as partial, and the next --update retries the file.
+
+Give EVERY FILE_LIST path a coverage entry, including a file you never opened: report 0 for it and
+emit NOTHING for it. Never derive a node or an edge from a file name, a path, or text you have not
+read. For a file the Read tool returns as pages rather than lines (a PDF), report the number of
+pages you read. A file with no entry, or 0, is treated as unread: whatever you emitted for it is
+dropped and the file is retried.
 
 Rules:
 - EXTRACTED: relationship explicit in source (import, call, citation, "see §3.2")
@@ -35,6 +40,7 @@ Code files: focus on semantic edges AST cannot find (call relationships, shared 
 Doc/paper files: extract named concepts, entities, citations. For rationale (WHY decisions were made, trade-offs, design intent): store as a `rationale` attribute on the relevant concept node — do NOT create a separate rationale node or fragment node. Only create a node for something that is itself a named entity or concept. Use `file_type:"rationale"` for concept-like nodes (ideas, principles, mechanisms, design patterns). `file_type` MUST be one of exactly these six values: `code`, `document`, `paper`, `image`, `rationale`, `concept`. Any other value is invalid and will be rejected.
 Code files: when adding `calls` edges, source MUST be the caller (the function/class doing the calling), target MUST be the callee. Never reverse this direction. `calls` edges MUST stay within one language: a Python function cannot `calls` a JS/TS/Go/Rust/Java symbol and vice versa — cross-language call edges are phantom artifacts, never emit them.
 [Qt/QML] Preserve source-backed AST bridge facts and their existing IDs, contexts, spans and direction. Do not recreate QML/JavaScript/C++ bridges by matching labels. Declared signal connections, emissions and meta-object accesses are distinct from direct calls; never infer synchronous delivery or equate QML `id` with `objectName`.
+[MATLAB/Simulink] Preserve deterministic `.m` and saved `.slx` facts, source-owned product witnesses, literal dependencies and their original identities. Do not execute MATLAB code, model callbacks or project hooks. Saved ports, signals and library references do not prove evaluated workspace values, active variants, runtime dispatch or numerical behavior; unresolved targets and product ownership remain uncertain.
 Image files: use vision to understand what the image IS - do not just OCR.
   UI screenshot: layout patterns, design decisions, key elements, purpose.
   Chart: metric, trend/insight, data source.

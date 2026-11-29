@@ -92,15 +92,16 @@ def test_directed_direction_must_agree_with_physical_endpoints():
 
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("reverse_insertion", [False, True])
-def test_legacy_edges_without_direction_keep_existing_traversal(directed, reverse_insertion):
-    """An unmarked generic graph retains its historical raw endpoint interpretation."""
+def test_legacy_edges_without_direction_use_declared_graph_traversal(directed, reverse_insertion):
+    """Generic undirected edges have no source witness to prefer either endpoint."""
     graph = nx.DiGraph() if directed else nx.Graph()
     order = ["caller", "target"]
     graph.add_nodes_from(reversed(order) if reverse_insertion else order)
     graph.add_edge("caller", "target", relation="calls")
     expected_source, expected_target = ("target", "caller") if reverse_insertion and not directed else ("caller", "target")
     assert [hit.node_id for hit in affected_nodes(graph, expected_target, depth=1)] == [expected_source]
-    assert not affected_nodes(graph, expected_source, depth=1)
+    reverse = [hit.node_id for hit in affected_nodes(graph, expected_source, depth=1)]
+    assert reverse == ([] if directed else [expected_target])
 
 
 @pytest.mark.parametrize("directed", [False, True])

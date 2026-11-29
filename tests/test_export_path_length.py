@@ -9,18 +9,19 @@ directory therefore overruns MAX_PATH, and `graphify export obsidian` /
 `export wiki` die mid-write with FileNotFoundError, leaving a half-written
 vault behind.
 
-The budget math is exercised on every platform by faking `os.name`, and the
-exporters' wiring is exercised by forcing a small budget, so this suite has
-real teeth on the Linux CI runners as well as on Windows.
+The budget math uses an owner-local platform view on every host. Export wiring
+uses a small simulated budget, including POSIX NAME_MAX cases on Windows.
 """
 import json
 import os
 import re
+from types import SimpleNamespace
 
 import networkx as nx
 import pytest
 
 from graphify import export as export_mod
+from graphify import paths as paths_mod
 from graphify import wiki as wiki_mod
 from graphify.export import _obsidian_safe_stem, to_canvas, to_obsidian
 from graphify.paths import _MIN_STEM_BUDGET, _WINDOWS_MAX_PATH, stem_filename_budget
@@ -40,13 +41,20 @@ def _graph(labels: list[str]) -> tuple[nx.Graph, dict[int, list[str]]]:
 
 
 def _fake_windows(monkeypatch):
-    """Make stem_filename_budget take its Windows branch on any host.
+    """Use Windows budget math while keeping literal paths independent of CWD."""
+    # Replace only the budget owner's platform view. Changing global os.name
+    # makes pathlib instantiate an unsupported concrete path on another host.
+    monkeypatch.setattr(paths_mod, "os", SimpleNamespace(
+        name="nt", path=SimpleNamespace(abspath=lambda p: str(p)), sep=os.sep,
+    ))
 
-    abspath becomes identity so a literal ``C:\\...`` string is not prefixed
-    with the POSIX cwd when the test runs on Linux.
-    """
-    monkeypatch.setattr(os, "name", "nt")
-    monkeypatch.setattr(os.path, "abspath", lambda p: str(p))
+
+def _fake_posix(monkeypatch, pathconf=None):
+    """Keep native Path construction while supplying the filesystem query."""
+    platform = SimpleNamespace(name="posix")
+    if pathconf is not None:
+        platform.pathconf = pathconf
+    monkeypatch.setattr(paths_mod, "os", platform)
 
 
 # ---------------------------------------------------------------------------
@@ -54,7 +62,7 @@ def _fake_windows(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_budget_is_untouched_on_posix(monkeypatch):
-    monkeypatch.setattr(os, "name", "posix")
+    _fake_posix(monkeypatch)
     # Even an absurdly deep directory must not change POSIX behaviour: the
     # constraint there is per-component, and existing vaults must stay stable.
     assert stem_filename_budget("/" + "d/" * 200, reserve=4) == 200
@@ -98,6 +106,52 @@ def test_budget_ignores_extended_length_paths(monkeypatch):
     assert stem_filename_budget(r"\\?\C:\very\deep" + "\\x" * 100, reserve=4) == 200
 
 
+def _fake_name_max(monkeypatch, name_max):
+    """Make every POSIX filesystem report ``name_max`` bytes per component."""
+    _fake_posix(monkeypatch, lambda _path, _name: name_max)
+
+
+def test_budget_shrinks_to_a_low_posix_name_max(monkeypatch):
+    # #2109: eCryptfs reports NAME_MAX=143. The longest name the budget allows
+    # (stem + reserved suffix/prefix + ".md") has to fit in those 143 bytes.
+    _fake_name_max(monkeypatch, 143)
+    budget = stem_filename_budget("/home/me/vault", reserve=5)
+    assert budget + 5 + len(".md") == 143
+
+
+def test_budget_is_unchanged_at_the_conventional_name_max(monkeypatch):
+    _fake_name_max(monkeypatch, 255)
+    assert stem_filename_budget("/home/me/vault", reserve=16) == 200
+
+
+def test_budget_asks_the_nearest_existing_ancestor(tmp_path, monkeypatch):
+    # The export directory may not exist yet when the budget is computed.
+    def pathconf(path, _name):
+        if not os.path.isdir(path):
+            raise FileNotFoundError(path)
+        return 143
+
+    _fake_posix(monkeypatch, pathconf)
+    assert stem_filename_budget(tmp_path / "not" / "yet", reserve=5) == 135
+
+
+def test_budget_keeps_the_limit_when_name_max_is_unavailable(monkeypatch):
+    def pathconf(_path, _name):
+        raise OSError("pathconf unsupported")
+
+    _fake_posix(monkeypatch, pathconf)
+    assert stem_filename_budget("/home/me/vault", reserve=5) == 200
+
+
+def test_budget_never_exceeds_the_room_a_tiny_name_max_leaves(monkeypatch):
+    # The floor keeps room for _cap_filename's digest, but a filesystem that
+    # allows fewer bytes than that must still get a name it accepts.
+    _fake_name_max(monkeypatch, 14)
+    budget = stem_filename_budget("/home/me/vault", reserve=5)
+    assert budget >= 1
+    assert budget + 5 + len(".md") <= 14
+
+
 # ---------------------------------------------------------------------------
 # The stem helpers honour an explicit limit
 # ---------------------------------------------------------------------------
@@ -115,8 +169,20 @@ def test_obsidian_stem_stays_collision_safe_at_a_small_limit():
     assert len(a.encode("utf-8")) <= 40 and len(b.encode("utf-8")) <= 40
 
 
+def test_obsidian_stem_fits_a_limit_too_small_for_the_digest():
+    for limit in (1, 6, 9):
+        stem = _obsidian_safe_stem("a" * 300, limit)
+        assert stem and len(stem.encode("utf-8")) <= limit, (limit, stem)
+
+
 def test_wiki_safe_filename_honours_an_explicit_limit():
     assert len(_safe_filename("w" * 300, 60)) <= 60
+
+
+def test_wiki_safe_filename_caps_bytes_not_characters():
+    # The budget is in bytes on POSIX; a CJK character is three of them.
+    slug = _safe_filename("文" * 100, 60)
+    assert slug and len(slug.encode("utf-8")) <= 60
 
 
 # ---------------------------------------------------------------------------

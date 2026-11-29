@@ -144,6 +144,9 @@ extraction of their responsibilities remains separate under their migration
 boundaries.
 
 
+The following measurements describe the original INC-MATLAB-01 checkpoint;
+INC-MATLAB-05 records renewed current-source measurements below.
+
 | File | Owner | Base / increment ceiling (physical lines) | Reason |
 | --- | --- | ---: | --- |
 | `graphify/extract.py` | Extractor facade | 11,978 / 12,012 | Dispatch, raw-cache key and source partition |
@@ -157,3 +160,42 @@ The watcher still owns the read and failure policy. The pure document helper
 receives the accepted graph and source identity adapter and returns the same
 selection before incremental dispatch. Existing semantic-document watcher
 regressions characterize its role and ordering.
+
+## INC-MATLAB-05 — Current upstream composition
+
+Current Graphify0.9.123 owns accepted CLI context through `saved_graph`, and
+the watcher keeps its typed semantic-document and borrowed-context helpers.
+Model-source exclusion consumes those same accepted node records and uses the
+caller's validated identity frame, including copied project roots. The current
+native resolution and ProductPublication owners remain authoritative; model
+refresh does not resurrect earlier plain-set document/context implementations.
+
+The extractor keeps both language-specific model salts and the existing Astro
+refresh bypass in worker and facade paths. Original source/preread ownership,
+AST61 and Qt35 remain intact. The MATLAB epoch3/Simulink epoch1 key is an
+independent namespace; a merge does not discard either parent's cache reasons.
+The optional `matlab` extra adds no new locked package/version or global/SDK
+installation. Native CI retains its current inventory and admits MATLAB grammar
+before model tests; core and artifact-only admission remain separate.
+
+No new diagnostic family is introduced by this composition. Existing malformed
+source/unsupported-root diagnostics reject before publication. Recovery and
+integrity failures retain the current publication owner's diagnostics and
+accepted-product rollback. Updated assistant guidance preserves source facts
+and uncertainty without interpreting saved structure as native execution.
+
+The integration owner renews the inherited size exceptions below for this
+cohesive merge. Each component retains its existing responsibility; before a
+later extraction, characterize its public entry, mutable-state lifetime, source
+identity and persistence failure ordering. Additional growth requires renewed
+measurement and owner review. Generated outputs and deliberate corpus inputs
+retain their existing exclusions.
+
+| Current file | Physical lines | Review ceiling | Owner / focused extraction path |
+| --- | ---: | ---: | --- |
+| `graphify/extract.py` | 15,309 | 15,400 | Facade dispatch, cache admission and one model partition; characterize source/cohort boundaries before a separate facade extraction |
+| `graphify/detect.py` | 3,408 | 3,500 | Discovery and binary-model admission; retain current corpus/ignore owner |
+| `graphify/cli.py` | 6,616 | 6,700 | Accepted graph and CLI publication; characterize saved-context read/failure before extracting it |
+| `graphify/watch.py` | 4,380 | 4,400 | Watcher context/cohort/publication; keep typed semantic/context helpers and one persistence owner |
+| `tests/test_extract.py` | 6,905 | 7,000 | Shared dispatch and source-witness characterization; split by owning language only in a later preparatory change |
+| `tests/test_languages.py` | 6,555 | 6,600 | Existing mixed-language fixture compatibility; preserve its corpus setup and parser profiles |

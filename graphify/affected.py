@@ -9,6 +9,8 @@ import unicodedata
 import networkx as nx
 
 from graphify.graph_direction import logical_endpoints
+from graphify.build import edge_lines
+from graphify.source_relationships import is_source_graph
 
 
 DEFAULT_AFFECTED_RELATIONS = (
@@ -57,6 +59,8 @@ class AffectedHit:
     # existing constructors/tests working; None falls back to the node's def line.
     via_file: "str | None" = None
     via_location: "str | None" = None
+    # Every line of the traversed edge in via_file (source_location + also_seen).
+    via_lines: "tuple[int, ...]" = ()
 
 
 def _node_label(graph: nx.Graph, node_id: str) -> str:
@@ -302,16 +306,83 @@ def _overridden_members(graph: nx.DiGraph, node: str, cache: dict[str, list[str]
     found: list[str] = []
     for owner in owners:
         for base in _supertypes(graph, owner, cache):
-            for _s, member, data in graph.out_edges(base, data=True):
-                pair = logical_endpoints(_s, member, data, directed=graph.is_directed())
+            same_name = []
+            for source, target, data in graph.out_edges(base, data=True):
+                pair = logical_endpoints(source, target, data, directed=graph.is_directed())
                 if pair is None or pair[0] != base:
                     continue
-                _s, member = pair
-                member = str(member)
+                member = str(pair[1])
                 if (str(data.get("relation", "")) == "method" and member != node
                         and graph.nodes[member].get("label") == label):
-                    found.append(member)
+                    same_name.append(member)
+            found.extend(_overload_compatible(graph, node, same_name))
     return found
+
+
+_JAVA_PRIMITIVES = frozenset(
+    {"boolean", "byte", "char", "short", "int", "long", "float", "double"}
+)
+
+
+def _java_params(signature: object) -> list[str] | None:
+    """A recorded erased signature as its parameter list, ``T...`` as ``T[]``
+    (a variadic parameter is an array one, so it overrides ``T[]``)."""
+    if not isinstance(signature, str):
+        return None
+    return [p.replace("...", "[]") for p in signature.split(",")] if signature else []
+
+
+def _may_be_same_param(mine: str, theirs: str) -> bool:
+    """False only when two erased parameter types can never be one type: a
+    primitive differs from anything else, or two arrays differ in a primitive
+    element. Two different reference types may still match (a type variable
+    erases to its bound, `save(T)` overridden by `save(String)`)."""
+    if mine == theirs:
+        return True
+    if mine in _JAVA_PRIMITIVES or theirs in _JAVA_PRIMITIVES:
+        return False
+    if mine.endswith("[]") and theirs.endswith("[]"):
+        a, b = mine[:-2], theirs[:-2]
+        if a in _JAVA_PRIMITIVES or b in _JAVA_PRIMITIVES:
+            return a == b
+    return True
+
+
+def _overload_compatible(graph: nx.DiGraph, node: str, members: list[str]) -> list[str]:
+    """The ``members`` of one supertype that ``node`` can override (#5251).
+
+    Overloads of a name are separate nodes with one label, so the label alone
+    would tie ``run(int)`` to a supertype's ``run()``. An override has the same
+    declared parameter count (a ``T...`` parameter counts as one, like ``T[]``)
+    and parameter types that can be the same: a primitive never matches another
+    type, but two reference types may (a generic supertype's ``save(T)`` is
+    overridden by ``save(String)``), so those stay. A node without a recorded
+    arity (other languages) keeps the label-only match.
+    """
+    meta = graph.nodes[node].get("metadata") or {}
+    arity = meta.get("arity")
+    if not isinstance(arity, int):
+        return members
+    # The type comparison is Java's: C# generics take primitive type arguments
+    # (`IRepo<int>.Save(T)` is overridden by `Save(int)`), so there the parameter
+    # count alone decides.
+    is_java = str(graph.nodes[node].get("source_file") or "").endswith(".java")
+    mine = _java_params(meta.get("signature")) if is_java else None
+    compatible = []
+    for m in members:
+        other = graph.nodes[m].get("metadata") or {}
+        other_arity = other.get("arity")
+        if other_arity is None:
+            compatible.append(m)
+            continue
+        if other_arity != arity:
+            continue
+        theirs = _java_params(other.get("signature")) if is_java else None
+        if (mine is not None and theirs is not None and len(mine) == len(theirs)
+                and not all(_may_be_same_param(a, b) for a, b in zip(mine, theirs))):
+            continue
+        compatible.append(m)
+    return compatible
 
 
 def affected_nodes(
@@ -326,41 +397,55 @@ def affected_nodes(
     queue: deque[tuple[str, int]] = deque([(seed, 0)])
     hits: list[AffectedHit] = []
 
-    # #1669: seed the reverse walk with the root's own member nodes (one outward
-    # `method`/`contains` hop). A caller can bind to a class's method node rather
-    # than the class node itself (e.g. `Service.call` resolves to the `def
-    # self.call` node, #1634), so those callers are unreachable from the class
-    # otherwise. The member nodes are seeds only (not reported as hits), and
+    # #1669: seed the reverse walk with the root's member subtree. A caller
+    # can bind to a method inside a nested class rather than to the root
+    # class itself. The member nodes are seeds only (not reported as hits), and
     # `method`/`contains` stay out of the general relation-filtered walk, so this
     # adds no forward noise anywhere else.
     directed = graph.is_directed()
     incoming_by_target = defaultdict(list)
-    if hasattr(graph, "out_edges"):
-        member_edges = cast(nx.DiGraph, graph).out_edges(seed, data=True)
-    else:
+    members_by_owner = defaultdict(list)
+    if not directed:
         # Index accepted logical pairs once. Undirected adjacency iteration
         # cannot recover direction; rescanning every edge per BFS node is also
         # unnecessary. Directed graphs retain their efficient native indexes.
-        member_edges = []
         for source, target, data in graph.edges(data=True):
             endpoints = logical_endpoints(source, target, data, directed=False)
             if endpoints is None:
                 continue
             source, target = endpoints
             incoming_by_target[target].append((source, target, data))
-            if source == seed:
-                member_edges.append((source, target, data))
-    for _s, member, data in member_edges:
-        endpoints = logical_endpoints(_s, member, data, directed=directed)
-        if endpoints is None or endpoints[0] != seed:
-            continue
-        _s, member = endpoints
-        if str(data.get("relation", "")) not in ("method", "contains"):
-            continue
-        member = str(member)
-        if member not in seen:
-            seen.add(member)
-            queue.append((member, 0))
+            if data.get("relation") in ("method", "contains"):
+                members_by_owner[source].append((source, target, data))
+            # A plain undirected edge has incident reachability at either end.
+            # Explicit markers and source facts retain their proven direction.
+            source_fact = any(
+                isinstance(item.get("metadata"), dict)
+                and any(key in item["metadata"] for key in ("qt", "qml", "cpp_function", "cpp_member"))
+                for item in (data, graph.nodes[source], graph.nodes[target])
+            )
+            if "_src" not in data and "_tgt" not in data and not source_fact and not is_source_graph(graph):
+                incoming_by_target[source].append((target, source, data))
+                if data.get("relation") in ("method", "contains"):
+                    members_by_owner[target].append((target, source, data))
+    member_queue = deque([seed])
+    while member_queue:
+        parent = member_queue.popleft()
+        if directed:
+            member_edges = cast(nx.DiGraph, graph).out_edges(parent, data=True)
+        else:
+            member_edges = members_by_owner.get(parent, ())
+        for source, target, data in member_edges:
+            if str(data.get("relation", "")) not in ("method", "contains"):
+                continue
+            endpoints = logical_endpoints(source, target, data, directed=directed)
+            if endpoints is None or endpoints[0] != parent:
+                continue
+            member = str(endpoints[1])
+            if member not in seen:
+                seen.add(member)
+                queue.append((member, 0))
+                member_queue.append(member)
 
     supertype_cache: dict[str, list[str]] = {}
     # Overridden members walked without being reported; one that a real edge
@@ -410,6 +495,7 @@ def affected_nodes(
                 source, current_depth + 1, relation,
                 via_file=str(data.get("source_file") or "") or None,
                 via_location=str(data.get("source_location") or "") or None,
+                via_lines=tuple(edge_lines(data)),
             )
             hits.append(hit)
             if not queued:
@@ -480,7 +566,8 @@ def format_affected(
         if hit.via_location:
             # The relation SITE in this node's file (call/import/reference line),
             # labeled by [via_relation] so it's never mistaken for a def line.
-            location = f"{hit.via_file or data.get('source_file') or '-'}:{hit.via_location}"
+            where = ",".join(f"L{n}" for n in hit.via_lines) if len(hit.via_lines) > 1 else hit.via_location
+            location = f"{hit.via_file or data.get('source_file') or '-'}:{where}"
         else:
             location = _format_location(data)  # honest fallback: the node's own def line
         lines.append(
@@ -494,7 +581,8 @@ def load_graph(path: Path) -> nx.Graph:
     from networkx.readwrite import json_graph
 
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        from graphify.paths import consumed, read_graph_json
+        raw = read_graph_json(path)
     except (json.JSONDecodeError, OSError) as exc:
         raise RuntimeError(
             f"Cannot read graph file {path}: {exc}. "
@@ -509,7 +597,5 @@ def load_graph(path: Path) -> nx.Graph:
     # (__main__.py) already normalizes this (#738; same class as #1198).
     if "links" not in raw and "edges" in raw:
         raw = dict(raw, links=raw["edges"])
-    try:
-        return json_graph.node_link_graph(raw, edges="links")
-    except TypeError:
-        return json_graph.node_link_graph(raw)
+    raw = dict(raw, nodes=consumed(raw["nodes"]), links=consumed(raw["links"]))
+    return json_graph.node_link_graph(raw, edges="links")

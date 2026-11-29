@@ -73,3 +73,26 @@ with the QML extra, then admits the dedicated MATLAB and Simulink files.
 The clean core, clean QML and Linux artifact-only checks stay separate.
 REQ-MATLAB-003-AC06 requires actual per-case evidence for each hosted
 source lane, with any missing or skipped execution reported separately.
+
+## INC-MATLAB-05 — Integrate into the current Qt/QML fork
+
+The owner requested an audit and resolution of the remaining fork requests on
+29 November 2026. PRs2–6 have no undelivered commits: every head is an ancestor
+of default `7c57f402`; their superseded closure does not create a new code merge.
+PR11 contains the separate MATLAB/Simulink source at `400b6dd3`. Integrate that
+source with the current default in the canonical workspace and retain its PR.
+
+| Boundary | Existing acceptance and required evidence |
+| --- | --- |
+| Source dispatch and cache | REQ-MATLAB-001-AC01/AC02 and REQ-MATLAB-002-AC01/AC02 retain path-owned syntax salts together with the current Astro invalidation and preread contracts in sequential and worker paths. Preserve unrelated C++/JVM/source identities and rejection. |
+| CLI and watcher | REQ-MATLAB-002-AC01/AC02/AC03 and REQ-MATLAB-003-AC03 keep current accepted-graph context, copied-root identity, semantic document selection, ignores, cache cohort refresh and transactional product retention. Reject a damaged model before committing replacement products; repair and repeat. |
+| Optional installation and CI | REQ-MATLAB-003-AC06 and REQ-CORE-004-AC02/AC03 retain all existing core/QML clean profiles, Python3.11–3.14 and the twelve-lane wheel matrix. Add actual MATLAB grammar admission and all dedicated model tests without dropping current native regressions. Preserve current dependency floors and all204 locked package/version pairs. |
+| Source/assistant publication | REQ-MATLAB-002-AC01/AC02 and REQ-MATLAB-003-AC03 preserve saved-source authority and uncertainty in generated assistant guidance and graph transport. Use the authoritative generator and independent validators. |
+| Delivery | Reverify exact source/base/tested checkout and actual per-case artifacts. Merge PR11 only after current validation and review requirements pass, then independently validate the actual resulting default commit. Keep native/corpus/toolbox/runtime limits explicit. |
+
+Local conflict resolution, focused tests and source-matched packaging precede the
+normal PR synchronize event. No duplicate full dispatch or protection change is
+part of this increment. Historical reference-corpus/native-product analysis
+remains bound to its old source and corpus; this increment does not re-run or
+adopt code into the private application. All ignored evidence and unrelated
+`.coverage`/`test-results` files remain protected.

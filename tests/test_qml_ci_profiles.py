@@ -12,6 +12,25 @@ import yaml
 from tests import qml_ci
 
 
+def test_req_core006_ac01_ac04_upstream101_native_controls_are_selected(tmp_path):
+    """Core-grammar and platform-cache corrections must execute in native lanes."""
+    names = {
+        "test_python_bare_call_not_enclosing_method.py",
+        "test_rust_macro_argument_calls.py", "test_rust_scoped_call_resolution.py",
+        "test_go_method_value_indirect_calls.py", "test_go_package_var_type_refs.py",
+        "test_cache_windows_case_4925.py",
+    }
+    folder = tmp_path / "tests"
+    folder.mkdir()
+    for name in names | {"test_qt_upstream101_public.py", "test_unrelated.py"}:
+        (folder / name).write_text("def test_public(): pass\n", encoding="utf-8")
+    selected = {Path(path).as_posix() for path in qml_ci.selected_tests(tmp_path)}
+    assert {"tests/" + name for name in names} <= selected
+    assert "tests/test_qt_upstream101_public.py" in selected
+    assert "tests/test_unrelated.py" not in selected
+    assert qml_ci.selected_tests(tmp_path, artifact_only=True) == ["tests/test_qml_wheel_artifact.py"]
+
+
 @dataclass
 class Invocation:
     """Retain only public command/profile facts from the subprocess boundary."""
@@ -130,7 +149,9 @@ def test_req_core004_ac02_artifact_profile_preserves_clean_optional_boundaries(p
 def test_req_qml022_ac06_native_profile_collects_shared_cpp_csharp_ownership(profile):
     """Core parser regressions join native source lanes after unchanged isolated-wheel smokes."""
     names = ("test_cpp_members.py", "test_csharp_fields.py", "test_field_call_ownership.py",
-             "test_source_relationship_consumers.py")
+             "test_source_relationship_consumers.py", "test_upstream123_partition_cache.py",
+             "test_upstream123_preread_contract.py", "test_upstream123_parser_admission.py",
+             "test_upstream123_kotlin_callable_context.py")
     for name in names:
         (profile.root / "tests" / name).write_text("def test_boundary(): pass\n", encoding="utf-8")
     qml_ci.main()
@@ -195,7 +216,7 @@ def test_req_core004_ac03_workflow_retains_matrix_bound_xml_on_all_outcomes():
     job = workflow["jobs"]["qml-wheel"]
     assert job["strategy"]["matrix"] == {
         "os": ["ubuntu-latest", "windows-latest", "macos-latest"],
-        "python": ["3.10", "3.12", "3.13", "3.14"]}
+        "python": ["3.11", "3.12", "3.13", "3.14"]}
     steps = job["steps"]
     verify = next(step for step in steps if step.get("name") == "Verify installed wheels and platform contracts")
     report = next(step for step in steps if step.get("name") == "Retain per-case QML test evidence")

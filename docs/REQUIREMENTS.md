@@ -10,11 +10,12 @@ Shared compatibility requirements use `REQ-CORE-NNN` and criteria
 preserve every Qt/QML identity. The [compatibility plan](COMPATIBILITY.md)
 defines their scope and evidence boundaries.
 
-Current integration: INC-QML-132 combines upstream 0.9.100 at `f5155bad` with
-the reviewed Qt/QML audit integrated at `ff68e82d`. AST schema 40 retains both
-upstream schema 33 and Qt/QML schema 39 incompatibility reasons; Qt policy 33
-and source projection 4 remain unchanged. Compatibility and published-result
-acceptance are **in progress**, not established by either parent's passing CI.
+Current integration: INC-MATLAB-05 brings the MATLAB/Simulink source from
+`400b6dd3` onto the delivered Qt/QML/upstream 0.9.123 default at `7c57f402`.
+The current Python/dependency and supported-platform contracts remain intact.
+AST schema 61, Qt policy 35 and the distinct MATLAB/Simulink syntax salts retain
+their existing ownership. Parent CI is historical evidence; acceptance for the
+combined source and its eventual resulting default commit is **in progress**.
 Earlier verified checkpoints remain revision-bound historical evidence.
 
 The Qt/QML catalog contains twenty-two requirements and ninety-one stable acceptance
@@ -223,6 +224,8 @@ Component-local `id` scope, inline components, singleton declarations, inherited
 
 4 - Imported type names, object instances and members have separate identities and lookup roles; a same-label type or member from an unrelated scope cannot satisfy a reference. (`REQ-QML-005-AC04`)
 
+5 - An explicitly bound document gives a source-owned nested component access to uniquely visible outer IDs, including when a nested property has the same name. Local IDs and JavaScript lexical bindings retain their declared scope. Missing, conflicting or unsupported pragma/context evidence cannot create an outer-ID link; property alias targets retain their own type-scope restriction. (`REQ-QML-005-AC05`)
+
 <a name="qml-006--bindings-and-property-aliases"></a>
 
 ### REQ-QML-006 — Bindings and property aliases
@@ -280,6 +283,12 @@ signatures, types or bodies cannot lend native authority. (`REQ-QML-008-AC02`)
 3 - Duplicate registrations, unsupported macro wrappers and ambiguous overloads retain reasons rather than arbitrary bridges; `Q_OBJECT`, inheritance or matching labels alone create no exposure link. (`REQ-QML-008-AC03`)
 
 4 - Qt macro text inside comments/strings has no semantic effect, source offsets remain correct after parser recovery, and existing C++ normalization/test-macro/cross-language guard regressions pass. (`REQ-QML-008-AC04`)
+
+5 - `Q_PROPERTY` with `READ default` or `WRITE default` retains the generated role and its `BINDABLE` spelling. A unique source-proven zero-argument `QBindable<T>` member of the same class supplies a distinct bindable reference when the class has one accepted meta-object marker. Missing, conditional, unsupported or ambiguous evidence creates no guessed link. Generated accessors supply no fabricated callable or notification edge. (`REQ-QML-008-AC05`)
+
+6 - A literal quoted `Q_MOC_INCLUDE` survives native parsing with its original occurrence span and accepted source owner. Conditional occurrences retain uncertainty. The annotation never becomes an ordinary `#include` or an inferred header/type target. Unsupported arguments and locally overridden uses reject the Qt snapshot with a source diagnostic; the last valid graph survives and a valid edit can recover. (`REQ-QML-008-AC06`)
+
+7 - One literal, unconditional Qt list-property assignment modifier on an otherwise admitted class preserves the existing registration and records its declared policy and span. Duplicate, conflicting, conditional or malformed modifiers establish no provider authority. Graphify leaves list assignment evaluation to Qt. (`REQ-QML-008-AC07`)
 
 <a name="qml-009--qt-project-and-resource-metadata"></a>
 
@@ -893,6 +902,117 @@ Status: **Implemented in INC-QML-132; final full/installed/native qualification 
 failed the changed-caller parity probe; corrected source and installed/native/full
 evidence are required. Earlier compatibility evidence is not acceptance here.
 
+### REQ-CORE-006 — Upstream source authority survives integrated analysis
+
+The integrated analyzer shall preserve the reviewed upstream source-resolution
+and accepted-evidence rules alongside Qt/QML contracts. Static relationships
+retain their declaring language, callable/type scope and independent provenance;
+incidental labels, storage aliases and richer metadata cannot create authority.
+
+**Acceptance Criteria**
+
+1 - Qualified C++ types, aliases, included declarations and per-callable typed
+receivers retain their source-proven targets through extraction and assembly;
+conflicting providers and local callable shadowing cannot borrow unrelated
+cross-file targets. Existing bounded untyped in-file legacy resolution remains
+explicitly separate from proven receiver binding. Generic owner attachment must
+not override specialized constructor rejection. Python, Go and Rust resolution
+controls retain their own lexical and language boundaries, including project-
+boundary metadata changes at unchanged source bytes between invocations.
+Distinct proven C++ call sites remain visible through conditional parsing.
+Proven C++ declaration/body pairs retain both source sites and their original
+byte spans after a join. Ambiguous source sites supply no definition navigation.
+C and C++ header classification uses one bounded prefix read per dispatch and
+retains lexical dialect recognition.
+An admitted C# constructor or source-owned indexer attributes supported body
+calls to the exact owner, preserving overload and explicit-interface boundaries.
+Supported C# conditional declarations retain their original occurrence and
+uncertainty when parser recovery masks directives.
+Supported UTF-16, UTF-32 and Windows-1252 C# inputs use the shared deterministic
+decode before recovery and produce the same modeled graph as UTF-8.
+Separated C++ method spellings keep independent members and actual endpoints.
+Only an exact signature/owner pair with accepted include evidence can fold; a
+colliding field or unresolved identity cannot authorize a fold.
+`REQ-CORE-006-AC01`
+
+2 - Graph endpoint aliases obey the source language and the authoritative caller
+frame, including native ownership and external-target admission. Full build,
+export/reload and incremental reconciliation agree; conflicting or invalid typed
+inputs reject without losing prior accepted graph bytes or failure accounting.
+Query, explain, path and affected read existing generic and Qt/QML graph facts
+without loading the source parser package. Literal Qt/QML metadata retains the
+same bounds, validation and lookup behavior in the read-only view.
+`REQ-CORE-006-AC02`
+
+3 - AST replacement preserves genuinely independent saved semantic evidence,
+including same-ID and multi-source aliases, while sourceless metadata cannot
+outvote a source declaration. Code-only scope, deduplicated shrink accounting and
+slice-complete checkpoints cannot silently certify omitted accepted input.
+An explicitly replaced source can retire its old semantic nodes. Unrelated
+semantic loss still rejects and a failed typed export preserves its in-memory
+replacement accounting for retry. Successful output omits transient accounting.
+Failed generic source extraction keeps its last accepted AST slice and does
+not claim replacement authority. Native Qt/QML failures also retain their
+structured reasons for rejection. Unread semantic inputs remain pending and
+do not supply guessed facts.
+`REQ-CORE-006-AC03`
+
+4 - The current AST namespace invalidates both predecessor producer families at
+unchanged package/source identity; semantic-cache ownership, platform-sensitive
+path identity and guarded publication remain intact. Real persistence failures
+preserve prior accepted products, report the owning safe boundary and permit a
+successful retry without changing supported platform coverage or deadlines.
+Manifest-derived updates may skip unchanged producers under the accepted
+analysis profile and recorded graph identity. A replaced or externally edited
+graph requires validation even if the manifest matches. An extractor,
+projection, Qt, discovery or resolution policy
+change requiring a full pass takes precedence over matching file content.
+Direct and atomic ignore-policy edits reconcile live sources under that policy.
+`REQ-CORE-006-AC04`
+
+Status: **Implemented in INC-QML-133; focused local profiles pass. Full and hosted
+verification remain pending.**
+Exact tests, profiles, failures and remaining system gaps belong to traceability.
+This requirement does not assert complete Qt SDK coverage or execute corpus code.
+
+INC-QML-134 implements the additional 0.9.108 composition boundaries above.
+The combined raw AST namespace is 46, with fork 41 and upstream 45 retired.
+Exact-revision package, hosted and resulting-branch verification have separate
+evidence and status in the delivery record.
+
+INC-QML-136 implements the 0.9.109 composition boundaries. AST 47 retires
+both distinct schema-46 producers; Qt policy 34 covers the mechanism changes
+from INC-QML-135. Hosted verification applies to the reviewed integration SHA.
+
+INC-QML-137 integrates upstream 0.9.123 with the Qt/QML fork. The Python
+installation contract follows upstream's `>=3.11.5,<3.15` range. The hosted
+four-version matrix exercises Python 3.11, 3.12, 3.13 and 3.14 across the
+existing Linux source and Linux/Windows/macOS wheel profiles. AST 61 retires
+the fork's schema 47, upstream schema 59 and the integration preview's schema
+60 at unchanged source bytes. Qt policy 35 refreshes previously accepted
+native cohorts, including policy 34, after the source-read correction.
+Graph replacement, typed evidence, diagnostic and recovery criteria retain
+their existing stable identities and require current-source verification.
+Under REQ-CORE-006-AC02, a generic undirected graph without source direction
+witnesses provides incident affected traversal from either endpoint. Typed
+source evidence and explicit direction markers retain their existing one-way
+dependency meaning. Under REQ-CORE-006-AC04, partition-cache identity retains
+parallel-edge multiplicity so moving repeated source relationships forces a
+new partition even when the node and edge counts stay equal.
+Under REQ-CORE-006-AC04, hash-to-parser preread bytes are consumed once and
+accepted only while their pre-read file identity still matches. A changed,
+missing or different source requires its ordinary read and failure behavior.
+Under REQ-QML-018-AC04 and REQ-QML-011-AC04, rejected graph replacement retains
+the caller's healthy collection identity and external AST-provenance endpoints.
+REQ-CORE-005-AC01/AC02 require the later Kotlin import pass to retain the shared
+JVM resolver's bounded, producer-owned package evidence admission.
+REQ-CORE-005-AC01 also retains genuine imported top-level Kotlin callables
+from unchanged provider context, without lending class authority to malformed
+package records. REQ-QML-010-AC03 applies the same cross-language admission
+policy before raw relationship restoration as during ordinary assembly.
+REQ-QML-018-AC04 retains stable graph/report bytes and modification times on
+an unchanged copied checkout while rebasing only its operational root markers.
+
 ## Current-upstream integration profile
 
 INC-QML-49 retains existing externally observable requirements while integrating
@@ -997,6 +1117,15 @@ remain outside this profile. Existing integrity and persistence criteria apply.
 
 
 ## MATLAB and Simulink
+
+INC-MATLAB-05 composes these existing criteria with Graphify 0.9.123 and the
+current Qt/QML contracts. Native borrowed context retains the accepted graph's
+source frame and model sources do not supply native bindings. Model cohort
+refresh retains the existing rejection, persistence and recovery boundaries.
+Python remains `>=3.11.5,<3.15`; the optional `matlab` extra reuses the existing
+pinned language pack, without changing the current locked package versions.
+Hosted source evidence must cover the combined revision on Python3.11–3.14
+and all declared platforms. Old source400b6dd3 passes do not verify this merge.
 
 ### REQ-MATLAB-001 — Extract saved MATLAB and Simulink structure
 
