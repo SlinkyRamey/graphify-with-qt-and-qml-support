@@ -194,7 +194,7 @@ def test_req_core004_ac03_workflow_retains_matrix_bound_xml_on_all_outcomes():
     job = workflow["jobs"]["qml-wheel"]
     assert job["strategy"]["matrix"] == {
         "os": ["ubuntu-latest", "windows-latest", "macos-latest"],
-        "python": ["3.10", "3.12", "3.13", "3.14"]}
+        "python": ["3.11", "3.12", "3.13", "3.14"]}
     steps = job["steps"]
     verify = next(step for step in steps if step.get("name") == "Verify installed wheels and platform contracts")
     report = next(step for step in steps if step.get("name") == "Retain per-case QML test evidence")

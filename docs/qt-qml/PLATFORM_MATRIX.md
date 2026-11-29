@@ -1,9 +1,10 @@
 # Qt/QML platform and artifact proof
 
 This is a delivery matrix for [REQ-QML-001 and REQ-QML-014](../REQUIREMENTS.md),
-not a claim that all Qt runtime behavior is statically resolvable. The project
-declares Python `>=3.10`; the twelve advertised CI lanes below are the narrower
-tested matrix. Python 3.11 is not a declared lane in this matrix.
+with revision-specific evidence for the supported source profile. Following
+upstream 0.9.123, INC-QML-137 declares Python `>=3.11.5,<3.15`. Current wheel
+validation covers Python 3.11, 3.12, 3.13 and 3.14 on Ubuntu, Windows and macOS.
+The historical matrix below retains its originally executed Python versions.
 
 The optional parser is `tree-sitter-language-pack==0.11.0` selected by
 `graphifyy[qml]`. Record the Graphify, Python, tree-sitter and grammar/package
@@ -13,7 +14,24 @@ are source-syntax targets, with a bounded literal Qt 6 qmake metadata profile;
 these jobs do not install a Qt SDK, compile or execute analyzed Qt applications.
 They therefore cannot prove runtime dispatch, plugin availability or build success.
 
-## Declared lanes and revision-specific evidence
+## Current declared lanes
+
+| OS runner | Python | INC-QML-137 result |
+| --- | --- | --- |
+| ubuntu-latest | 3.11 | Pending reviewed-source validation |
+| ubuntu-latest | 3.12 | Pending reviewed-source validation |
+| ubuntu-latest | 3.13 | Pending reviewed-source validation |
+| ubuntu-latest | 3.14 | Pending reviewed-source validation |
+| windows-latest | 3.11 | Pending reviewed-source validation |
+| windows-latest | 3.12 | Pending reviewed-source validation |
+| windows-latest | 3.13 | Pending reviewed-source validation |
+| windows-latest | 3.14 | Pending reviewed-source validation |
+| macos-latest | 3.11 | Pending reviewed-source validation |
+| macos-latest | 3.12 | Pending reviewed-source validation |
+| macos-latest | 3.13 | Pending reviewed-source validation |
+| macos-latest | 3.14 | Pending reviewed-source validation |
+
+## Historical lanes and revision-specific evidence
 
 | OS runner | Python | INC-QML-03 optional/core wheel result | INC-QML-04/INC-QML-05/INC-QML-06 optional/core result | Final INC-QML-07 result |
 |---|---|---|---|---|
@@ -63,6 +81,12 @@ merge; exact checkout evidence is recorded in VALIDATION.md.
 
 ## Current acceptance procedure
 
+INC-QML-137 retains twelve wheel lanes and four Linux full-source lanes. The
+3.11 lane replaces the historical 3.10 lane to match the new upstream package
+minimum. Exact source/checkout and terminal results must be recorded for the
+new matrix. The earliest accepted package version remains Python 3.11.5 even
+when the runner resolves a newer 3.11 patch.
+
 The authoritative job is [.github/workflows/qml-wheel.yml](../../.github/workflows/qml-wheel.yml),
 using [tests/qml_ci.py](../../tests/qml_ci.py). For every declared OS/Python pair:
 
@@ -86,7 +110,7 @@ using [tests/qml_ci.py](../../tests/qml_ci.py). For every declared OS/Python pai
 The latest Windows local proof and baseline portability defects are recorded
 separately in VALIDATION.md. A local pass cannot fill an unrun hosted cell.
 Runner labels do not promise every CPU architecture, Windows configuration or Qt
-version. ARM, Python 3.11, legacy Qt 5.15 semantic profiles, arbitrary Qt SDKs,
+version. Legacy Qt 5.15 semantic profiles, arbitrary Qt SDKs,
 runtime-generated QML and dynamic plugin/build execution remain outside this
 declared proof unless separately added and verified.
 

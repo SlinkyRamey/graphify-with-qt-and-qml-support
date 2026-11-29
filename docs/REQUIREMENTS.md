@@ -983,6 +983,20 @@ INC-QML-136 implements the 0.9.109 composition boundaries. AST 47 retires
 both distinct schema-46 producers; Qt policy 34 covers the mechanism changes
 from INC-QML-135. Hosted verification applies to the reviewed integration SHA.
 
+INC-QML-137 integrates upstream 0.9.123 with the Qt/QML fork. The Python
+installation contract follows upstream's `>=3.11.5,<3.15` range. The hosted
+four-version matrix exercises Python 3.11, 3.12, 3.13 and 3.14 across the
+existing Linux source and Linux/Windows/macOS wheel profiles. AST 60 retires
+both the fork's schema 47 and upstream schema 59 at unchanged source bytes.
+Graph replacement, typed evidence, diagnostic and recovery criteria retain
+their existing stable identities and require current-source verification.
+Under REQ-CORE-006-AC02, a generic undirected graph without source direction
+witnesses provides incident affected traversal from either endpoint. Typed
+source evidence and explicit direction markers retain their existing one-way
+dependency meaning. Under REQ-CORE-006-AC04, partition-cache identity retains
+parallel-edge multiplicity so moving repeated source relationships forces a
+new partition even when the node and edge counts stay equal.
+
 ## Current-upstream integration profile
 
 INC-QML-49 retains existing externally observable requirements while integrating

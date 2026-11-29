@@ -6033,3 +6033,38 @@ During composition, the former normalized-member veto blocked an incoming
 regression for a distinct `Run`/`_Run` pair. The corrected source gate rejects
 shared carriers while permitting exact, separately allocated declaration/body
 pairs through the existing signature and include witnesses.
+
+### INC-QML-137 — Integrate Graphify 0.9.123 and merge into fork v8
+
+Base is fork `3bd94b47eddb3ad570e0c4a358d2d1eb37b2473d`, the completed PR13
+merge. Integrate the 309 upstream commits ending at
+`5d962d2da8a9d8f50d632aaa8686d63dcf2450ff` in the canonical workspace.
+The owner authorized the fork merge after validation in the 29 November
+request. One focused fork-default PR owns its normal validation event.
+
+| Boundary | Acceptance and intended evidence |
+| --- | --- |
+| Native/generic extraction | REQ-CORE-006-AC01 and REQ-QML-022-AC02/AC06 retain original source, precise owners, distinct declarations and unchanged-context resolution alongside new upstream extractors. |
+| Graph/consumer composition | REQ-CORE-006-AC02/AC03 and REQ-QML-014-AC04 retain typed preflight, logical direction, parallel source observations and last valid publication through new graph optimizations. |
+| Cache and update | REQ-CORE-006-AC04, REQ-QML-018-AC02 and REQ-QML-011-AC04 retire both parents and prove refresh, rejection, retry and repeat without stale context. |
+| Supported installations | REQ-QML-001-AC01/AC03 and REQ-CORE-004 preserve four supported Python versions and all three native wheel platforms under the new upstream Python floor. Fresh installed core/QML profiles and authoritative generated validators retain separate receipts. |
+| Delivery | Verify current source/base/tested checkout before the authorized merge, then require automatic validation for the actual resulting v8 commit and compare its ancestry with the fresh upstream tip. |
+
+The prior exact-base optional-wheel run executed and failed three C# recovery
+tests because its supported parser accepted the fixture. Correct the test
+profile to exercise real accepted input and deterministic rejection recovery,
+including the byte-length and newline contracts. Preserve the failed evidence.
+Pre-merge, post-merge and local results identify their own tested revisions.
+
+Composition findings refine the acceptance above. An unmarked generic
+undirected graph has incident dependency reachability from either endpoint;
+the historical raw-iteration-order assertion is corrected to match the
+upstream contract. Explicit source directions and corrupt-marker rejection
+keep their stronger controls. A new partition-cache regression proves that
+moving two parallel facts changes the topology fingerprint and recomputes the
+actual partition. The multiplicity-preserving v2 fingerprint retires v1.
+
+Missing clustered reports regenerate from the accepted full corpus and publish
+through ProductPublication, including actual replacement failure, byte
+retention, recovery and no-change repetition. Supported parser recovery and
+POSIX filename-budget fixtures use their owning stage's compatibility seam.

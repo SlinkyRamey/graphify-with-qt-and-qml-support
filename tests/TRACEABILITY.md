@@ -6260,3 +6260,22 @@ runtime bindings and undiscovered Qt APIs retain independent acceptance.
 Local evidence uses the frozen all-extras development profile on Windows.
 The ordinary PR workflow supplies separate platform and installed-wheel
 evidence for the synthetic merge revision.
+
+## INC-QML-137 — Graphify 0.9.123 integration
+
+| Acceptance | Regression and verification assignment |
+| --- | --- |
+| REQ-CORE-006-AC01 / REQ-QML-022-AC02/AC06 | `tests/test_extract.py`, `tests/test_cpp_std_stubs.py`, existing C++ source-view/member/constructor regressions, and `tests/test_csharp_verbatim_interpolation.py`. The integration preserves aligned standard-library reference contexts. Recovery unit cases keep byte/newline assertions, and real source extraction executes with both C#0.23.5 and0.24.0. |
+| REQ-CORE-006-AC02 / REQ-QML-014-AC04 | `tests/test_affected_undirected_incident.py`, `tests/test_qt_affected_direction.py::test_legacy_edges_without_direction_use_declared_graph_traversal`, and `tests/test_upstream_qt_graph_boundaries.py::test_req_qml022_ac06_source_transport_rejects_before_field_repair`. Plain undirected incidence and explicit/corrupt typed directions have independent controls. |
+| REQ-CORE-006-AC04 | `tests/test_upstream123_partition_cache.py::test_req_core006_ac04_parallel_cache_recomputes_when_same_size_graph_changes`, `::test_req_core006_ac04_partition_fingerprint_is_order_independent`, and `::test_req_core006_ac04_partition_cache_version_rejects_stale_fingerprints`. The old XOR key reproduced stale partition reuse before the v2 fix. The repaired test uses the real partition and on-disk sidecar. |
+| REQ-QML-018-AC06 | `tests/test_upstream_qt_graph_boundaries.py::test_req_qml018_ac06_missing_qml_report_restoration_rolls_back_then_recovers` executes full and incremental replacement failure, exact prior-byte retention, repaired retry and stable repeat. |
+| REQ-QML-018-AC02 / REQ-QML-011-AC04 | `tests/test_qt_upstream123_cache_contract.py` exercises actual parent47/59 epoch retirement and retained flat/sharded semantic entries. Existing native-upgrade/fault selectors target AST60. |
+| REQ-QML-001-AC01/AC03 / REQ-CORE-004 | `tests/test_qml_wheel_artifact.py`, `tests/test_qml_ci_profiles.py` and `tests/test_qml_platform_matrix.py` assert wheel Python metadata, retained clean core/QML boundary and twelve declared lanes. All five generated validators and plugin generation run from authoritative inputs. |
+
+Local composed evidence is Windows Python3.12.14 in the frozen all-extras
+development environment. The initial 887-case root selection recorded two
+failures and four platform skips. Targeted corrections passed117cases with no
+skips. Source/native engine checks passed388cases with four explicit skips and
+one inherited expected failure. Cache/profile checks passed106cases. Those
+overlapping selections establish their named boundaries and retain their own
+logs. Hosted PR and exact resulting-commit acceptance require separate receipts.

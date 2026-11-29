@@ -20,6 +20,8 @@ _UPSTREAM_NATIVE_TESTS = frozenset({
     "test_rust_macro_argument_calls.py", "test_rust_scoped_call_resolution.py",
     "test_go_method_value_indirect_calls.py", "test_go_package_var_type_refs.py",
     "test_cache_windows_case_4925.py",
+    # The partition sidecar must retain multiplicity in native source graphs.
+    "test_upstream123_partition_cache.py",
 })
 
 

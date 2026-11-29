@@ -1684,3 +1684,17 @@ The QML declaration producer supplies an original pragma witness to the existing
 scope index. Supported bound scopes are reconstructed from accepted ownership
 inside the same document, keeping runtime instantiation and values opaque.
 Policy 34 refreshes accepted relations behind the existing update guard.
+
+### INC-QML-137 — Current upstream composition
+
+Upstream 0.9.123 adds language and query capabilities within the existing Python
+pipeline. The fork retains strict source transport and accepted-product
+publication at their existing owners. AST60 invalidates both incompatible
+parent caches; Qt policy34 continues to govern the Qt relationship overlay.
+The Python/uv installation contract now requires Python3.11.5 through3.14.
+
+The partition sidecar uses a multiplicity-preserving v2 topology fingerprint.
+Its cache writer and failure fallback remain unchanged. Missing clustered
+reports are derived from the full admitted corpus and replaced under the
+existing publication rollback protocol. Semantic-cache sharding preserves
+legacy readable entries and remains separate from native AST invalidation.

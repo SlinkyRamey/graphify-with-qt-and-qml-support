@@ -3777,3 +3777,32 @@ manifest retains their pending status.
 | Other parsers / `dart.py`, `go.py` | 651, 1045 | 670, 1070 | Language-local name and type extraction |
 | Semantic backend / `llm.py` | 4111 | 4150 | Fragment validation and queued-chunk lifecycle |
 | Chunking regression / `test_chunking.py` | 1079 | 1100 | Existing provider-independent chunk contracts |
+
+### INC-QML-137 — Source and persistence boundaries
+
+The 0.9.123 merge keeps original C++ bytes alongside normalized parse views.
+Each new type-reference branch appends its source context at the same time as
+its reference, including standard-library template arguments. Existing class,
+constructor, member and conditional ownership determine the accepted IDs.
+
+Typed graph preflight precedes generic malformed-field repair. Source graph
+export and consumers retain logical direction and parallel observations while
+adopting upstream traversal, ranking, loading and cache optimizations. Generic
+unmarked undirected edges carry incident affected reachability. Explicit markers
+and source-typed facts retain their prior directional restrictions.
+
+Partition-cache v2 sums per-fact hashes modulo2**256, including multiplicity.
+Typed endpoint representations distinguish numeric from textual IDs. Stable
+serialized fields avoid delimiter ambiguity and insertion order does not alter
+the key. v1 sidecars miss and recompute through the existing partition owner.
+
+The missing-report watcher path re-extracts the accepted corpus before deriving
+a replacement report. ProductPublication owns the staged replacement, rollback,
+retry and no-change behavior. It preserves existing graph bytes when the graph
+is unchanged. Semantic chunk entries use the upstream shard locator, including
+legacy flat reads, independently of AST60 replacement and Qt policy34.
+
+The inherited source and test size exceptions are measured in the
+[INC-QML-137 code reference](CODE_REFERENCE.md#inc-qml-137-source-size-review).
+They preserve upstream responsibility and migration sequencing. Future growth
+requires renewed review under those owners.

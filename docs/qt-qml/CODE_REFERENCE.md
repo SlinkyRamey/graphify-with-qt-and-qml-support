@@ -1872,3 +1872,109 @@ characterizes the actual pure `selected_tests` helper. Skill comments remain
 authoritative in `tools/skillgen/fragments/core/core.md`; both packaged resources
 and expected snapshots are regenerated, retaining the strict installed-core
 line budget and all executable examples/guidance.
+
+
+## INC-QML-137 source size review
+
+The integration retains the existing upstream modules and their fork extension
+owners. The measured ceiling below permits this cohesive sync without combining
+an unrelated mechanical extraction. The integration owner reviews shared hooks
+and failure boundaries. Each owning component must characterize its public
+entry, cache lifetime and recovery before a future extraction. Generated source
+artifacts and intentional corpus inputs retain their existing exclusions.
+
+| File | Physical lines | Review ceiling | Responsibility owner |
+| --- | ---: | ---: | --- |
+| `graphify/__main__.py` | 1130 | 1200 | Graphify component |
+| `graphify/affected.py` | 601 | 700 | Graphify component |
+| `graphify/analyze.py` | 976 | 1000 | Graphify component |
+| `graphify/build.py` | 3886 | 3900 | Graphify component |
+| `graphify/cache.py` | 2376 | 2400 | Graphify component |
+| `graphify/callflow_html.py` | 2066 | 2100 | Graphify component |
+| `graphify/cli.py` | 6609 | 6700 | Graphify component |
+| `graphify/cluster.py` | 811 | 900 | Graphify component |
+| `graphify/cross_repo_calls.py` | 374 | 400 | Graphify component |
+| `graphify/dedup.py` | 1886 | 1900 | Graphify component |
+| `graphify/detect.py` | 3405 | 3500 | Graphify component |
+| `graphify/export.py` | 1674 | 1700 | Graphify component |
+| `graphify/exporters/html.py` | 943 | 1000 | Graphify component |
+| `graphify/exporters/html_large.py` | 1332 | 1400 | Graphify component |
+| `graphify/extract.py` | 15260 | 15300 | Source extraction |
+| `graphify/extractors/bash.py` | 789 | 800 | Source extraction |
+| `graphify/extractors/cobol.py` | 599 | 600 | Source extraction |
+| `graphify/extractors/csharp.py` | 835 | 900 | Source extraction |
+| `graphify/extractors/elixir.py` | 561 | 600 | Source extraction |
+| `graphify/extractors/engine.py` | 14533 | 14600 | Source extraction |
+| `graphify/extractors/go.py` | 1050 | 1100 | Source extraction |
+| `graphify/extractors/json_config.py` | 397 | 400 | Source extraction |
+| `graphify/extractors/liquid.py` | 1401 | 1500 | Source extraction |
+| `graphify/extractors/objc.py` | 873 | 900 | Source extraction |
+| `graphify/extractors/pascal.py` | 1022 | 1100 | Source extraction |
+| `graphify/extractors/resolution.py` | 5528 | 5600 | Source extraction |
+| `graphify/extractors/rust.py` | 1213 | 1300 | Source extraction |
+| `graphify/extractors/sql.py` | 1363 | 1400 | Source extraction |
+| `graphify/extractors/vbnet.py` | 513 | 600 | Source extraction |
+| `graphify/install.py` | 3089 | 3100 | Graphify component |
+| `graphify/llm.py` | 4117 | 4200 | Graphify component |
+| `graphify/pascal_singleton_resolution.py` | 302 | 400 | Graphify component |
+| `graphify/paths.py` | 879 | 900 | Graphify component |
+| `graphify/prs.py` | 850 | 900 | Graphify component |
+| `graphify/report.py` | 490 | 500 | Graphify component |
+| `graphify/serve.py` | 4419 | 4500 | Graphify component |
+| `graphify/symbol_resolution.py` | 840 | 900 | Graphify component |
+| `graphify/watch.py` | 4368 | 4400 | Graphify component |
+| `graphify/wiki.py` | 475 | 500 | Graphify component |
+| `scripts/theme_gate.py` | 662 | 700 | Assistant resources |
+| `tests/test_affected_cli.py` | 500 | 500 | Regression suite |
+| `tests/test_analyze.py` | 994 | 1000 | Regression suite |
+| `tests/test_build.py` | 2354 | 2400 | Regression suite |
+| `tests/test_c_include_resolution.py` | 607 | 700 | Regression suite |
+| `tests/test_cache.py` | 2171 | 2200 | Regression suite |
+| `tests/test_callflow_html.py` | 396 | 400 | Regression suite |
+| `tests/test_cargo_introspect.py` | 753 | 800 | Regression suite |
+| `tests/test_claude_cli_backend.py` | 579 | 600 | Regression suite |
+| `tests/test_claude_md.py` | 431 | 500 | Regression suite |
+| `tests/test_cluster.py` | 486 | 500 | Regression suite |
+| `tests/test_cobol_extractor.py` | 722 | 800 | Regression suite |
+| `tests/test_cpp_forward_declarations.py` | 340 | 400 | Regression suite |
+| `tests/test_cpp_nested_and_cli.py` | 815 | 900 | Regression suite |
+| `tests/test_cross_repo_member_calls.py` | 780 | 800 | Regression suite |
+| `tests/test_csharp_contextual_keyword_names.py` | 303 | 400 | Regression suite |
+| `tests/test_csharp_qualified_receiver_calls.py` | 448 | 500 | Regression suite |
+| `tests/test_detect.py` | 4709 | 4800 | Regression suite |
+| `tests/test_export.py` | 1968 | 2000 | Regression suite |
+| `tests/test_extract.py` | 6893 | 6900 | Regression suite |
+| `tests/test_extract_cli.py` | 2024 | 2100 | Regression suite |
+| `tests/test_incremental.py` | 552 | 600 | Regression suite |
+| `tests/test_java_member_calls.py` | 844 | 900 | Regression suite |
+| `tests/test_java_nested_type_identity.py` | 389 | 400 | Regression suite |
+| `tests/test_js_import_resolution.py` | 2514 | 2600 | Regression suite |
+| `tests/test_language_override_lifecycle.py` | 356 | 400 | Regression suite |
+| `tests/test_language_overrides.py` | 685 | 700 | Regression suite |
+| `tests/test_languages.py` | 6522 | 6600 | Regression suite |
+| `tests/test_liquid_extractor.py` | 1250 | 1300 | Regression suite |
+| `tests/test_multilang.py` | 2037 | 2100 | Regression suite |
+| `tests/test_path_cli.py` | 678 | 700 | Regression suite |
+| `tests/test_php_member_call_gaps.py` | 306 | 400 | Regression suite |
+| `tests/test_prs.py` | 859 | 900 | Regression suite |
+| `tests/test_qualified_type_competition.py` | 321 | 400 | Regression suite |
+| `tests/test_query_cli.py` | 535 | 600 | Regression suite |
+| `tests/test_relation_collapse_precedence.py` | 314 | 400 | Regression suite |
+| `tests/test_report.py` | 345 | 400 | Regression suite |
+| `tests/test_ruby_resolution.py` | 1613 | 1700 | Regression suite |
+| `tests/test_rust_use_self_module.py` | 351 | 400 | Regression suite |
+| `tests/test_rust_use_trees.py` | 364 | 400 | Regression suite |
+| `tests/test_serve.py` | 2465 | 2500 | Regression suite |
+| `tests/test_serve_http.py` | 605 | 700 | Regression suite |
+| `tests/test_shopify_theme_json_extractor.py` | 303 | 400 | Regression suite |
+| `tests/test_skillgen.py` | 1621 | 1700 | Regression suite |
+| `tests/test_sql_tsql_procedures.py` | 347 | 400 | Regression suite |
+| `tests/test_symbol_resolution.py` | 1239 | 1300 | Regression suite |
+| `tests/test_terraform_modules.py` | 483 | 500 | Regression suite |
+| `tests/test_theme_gate.py` | 303 | 400 | Regression suite |
+| `tests/test_unverified_semantic_shrink.py` | 465 | 500 | Regression suite |
+| `tests/test_update_no_change_gate.py` | 420 | 500 | Regression suite |
+| `tests/test_vbnet_extractor.py` | 564 | 600 | Regression suite |
+| `tests/test_watch.py` | 6235 | 6300 | Regression suite |
+| `tests/test_wiki.py` | 778 | 800 | Regression suite |
+| `tools/skillgen/gen.py` | 1778 | 1800 | Assistant resources |
