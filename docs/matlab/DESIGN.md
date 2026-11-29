@@ -172,7 +172,7 @@ refresh does not resurrect earlier plain-set document/context implementations.
 
 The extractor keeps both language-specific model salts and the existing Astro
 refresh bypass in worker and facade paths. Original source/preread ownership,
-AST61 and Qt35 remain intact. The MATLAB epoch3/Simulink epoch1 key is an
+AST61 and Qt35 remain intact. The shared `.m` epoch4/Simulink epoch1 key is an
 independent namespace; a merge does not discard either parent's cache reasons.
 The optional `matlab` extra adds no new locked package/version or global/SDK
 installation. Native CI retains its current inventory and admits MATLAB grammar
@@ -184,6 +184,31 @@ integrity failures retain the current publication owner's diagnostics and
 accepted-product rollback. Updated assistant guidance preserves source facts
 and uncertainty without interpreting saved structure as native execution.
 
+### Shared `.m` source admission
+
+The source selector reads at most 256 KiB and supplies only a language hint;
+the actual producer remains the declaration authority. A bounded token pass
+hides MATLAB/C comments and quoted text, shell/preprocessor payloads and
+MATLAB function-handle forms. Objective-C declarations after native prefixes
+and attributes retain their visible names. The ordinary `.mm` and explicit
+language-remap owners remain unchanged.
+
+Percent is ambiguous between MATLAB comments and C operators. When that mask
+can hide a native mechanism, the mandatory Objective-C grammar may inspect
+only the same bounded prefix. An error-free tree containing an actual native
+declaration or protocol expression can supply the hint; no facts escape that
+fallback. Missing, malformed or partial parser results remain inconclusive.
+No SDK, corpus execution, dependency or diagnostic family is introduced.
+
+Shared effective `.m` keys advance from salt 3 to 4, retaining the prior epoch's
+constructor rationale. This retires any accepted misclassification at identical
+package/source bytes without changing model identities, SLX 1, global AST 61,
+Qt 35 or unrelated/semantic caches. The failure test derives the real current-4
+destination, proves replacement was attempted, retains old bytes and temporary
+cleanup, then verifies repaired retry and stable repeat. Selector uncertainty
+does not itself publish output; actual source errors retain the existing
+diagnostic and accepted-product recovery owners.
+
 The integration owner renews the inherited size exceptions below for this
 cohesive merge. Each component retains its existing responsibility; before a
 later extraction, characterize its public entry, mutable-state lifetime, source
@@ -193,9 +218,10 @@ retain their existing exclusions.
 
 | Current file | Physical lines | Review ceiling | Owner / focused extraction path |
 | --- | ---: | ---: | --- |
-| `graphify/extract.py` | 15,309 | 15,400 | Facade dispatch, cache admission and one model partition; characterize source/cohort boundaries before a separate facade extraction |
+| `graphify/extract.py` | 15,420 | 15,500 | Facade dispatch, model cache and bounded shared-suffix admission; characterize IO/grammar/failure semantics before extracting the cohesive selector if dialect responsibilities grow |
 | `graphify/detect.py` | 3,408 | 3,500 | Discovery and binary-model admission; retain current corpus/ignore owner |
 | `graphify/cli.py` | 6,616 | 6,700 | Accepted graph and CLI publication; characterize saved-context read/failure before extracting it |
 | `graphify/watch.py` | 4,380 | 4,400 | Watcher context/cohort/publication; keep typed semantic/context helpers and one persistence owner |
 | `tests/test_extract.py` | 6,905 | 7,000 | Shared dispatch and source-witness characterization; split by owning language only in a later preparatory change |
 | `tests/test_languages.py` | 6,555 | 6,600 | Existing mixed-language fixture compatibility; preserve its corpus setup and parser profiles |
+| `tests/test_4978_reconcile_cost.py` | 553 | 560 | Cost/meaning hypothesis owner; retain shared frozen-graph and real-IO setup before a separate test extraction |

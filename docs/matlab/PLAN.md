@@ -96,3 +96,21 @@ part of this increment. Historical reference-corpus/native-product analysis
 remains bound to its old source and corpus; this increment does not re-run or
 adopt code into the private application. All ignored evidence and unrelated
 `.coverage`/`test-results` files remain protected.
+
+The first published composition095e7427 exposed an additional source-admission
+gap during adjacent review: native `.m` declarations after a typedef, attribute
+or prefix were wrongly sent to MATLAB. Its passing original90-case inventory
+cannot establish acceptance of those absent scenarios. Extend automatic routing
+regressions through direct producer/facade/cache boundaries, retain all existing
+MATLAB rejection controls, and retire shared `.m` cache salt3 with salt4.
+The full-source/native inventories and package checks for the corrected source
+must include these cases; the earlier published-source receipts remain separate.
+
+The first full Linux run of095e7427 also exposed two stale compatibility probes
+and a stale plugin mirror. MATLAB is now a supported AST owner, so the historical
+H7 scenario requires its actual producer rather than `None`. Observe real binary
+reads through both `open` and `Path.open`, deduplicating `read_bytes` delegation;
+the one-resolution/one-capped-read assertions remain unchanged. Generate actual
+skill outputs and expected fixtures before synchronizing plugin mirrors, then
+run both generated validators and the plugin-parity regression. Include the
+shared-suffix cost and plugin modules in native platform validation.

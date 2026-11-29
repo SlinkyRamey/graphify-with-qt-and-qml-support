@@ -20,8 +20,10 @@ def model_cache_salt(path: Path, root: Path) -> str | None:
     owner = absolute.relative_to(root) if absolute.is_relative_to(root) else absolute
     # Epoch 1 retired ambiguous .m entries. Epoch 2 added API witness columns
     # and shadow evidence. Epoch 3 records state-space constructor arguments.
-    # Simulink and other languages keep their existing entries.
-    epoch = "matlab-simulink-3" if suffix == ".m" else "matlab-simulink-1"
+    # Epoch 4 retires shared-.m facts after visible Objective-C routing changed;
+    # old accepted MATLAB facts cannot bypass the corrected producer decision.
+    # Simulink and other languages keep their existing entries and namespaces.
+    epoch = "matlab-simulink-4" if suffix == ".m" else "matlab-simulink-1"
     return json.dumps([epoch, suffix, owner.as_posix(), language])
 
 

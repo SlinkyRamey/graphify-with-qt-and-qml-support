@@ -14,7 +14,9 @@ Current integration: INC-MATLAB-05 brings the MATLAB/Simulink source from
 `400b6dd3` onto the delivered Qt/QML/upstream 0.9.123 default at `7c57f402`.
 The current Python/dependency and supported-platform contracts remain intact.
 AST schema 61, Qt policy 35 and the distinct MATLAB/Simulink syntax salts retain
-their existing ownership. Parent CI is historical evidence; acceptance for the
+their existing ownership. The shared `.m` salt advances to 4 for corrected
+Objective-C/MATLAB admission; Simulink remains 1. Parent CI is historical
+evidence; acceptance for the
 combined source and its eventual resulting default commit is **in progress**.
 Earlier verified checkpoints remain revision-bound historical evidence.
 
@@ -1126,6 +1128,14 @@ Python remains `>=3.11.5,<3.15`; the optional `matlab` extra reuses the existing
 pinned language pack, without changing the current locked package versions.
 Hosted source evidence must cover the combined revision on Python3.11–3.14
 and all declared platforms. Old source400b6dd3 passes do not verify this merge.
+REQ-MATLAB-001-AC01/AC02 retains visible Objective-C declarations after native
+prefixes, including attributes and same-line declarations. MATLAB comments,
+literals, function handles and shell payloads cannot authorize native class
+facts. The bounded ambiguous-percent fallback requires an error-free native
+prefix and an actual Objective-C mechanism; it contributes no declaration
+facts itself. REQ-MATLAB-002-AC02/AC03 retires prior `.m` salt 3 at identical
+package/source bytes, preserving unrelated namespaces and prior valid entries
+on current-key persistence failure, then allowing repair and stable warm reuse.
 
 ### REQ-MATLAB-001 — Extract saved MATLAB and Simulink structure
 

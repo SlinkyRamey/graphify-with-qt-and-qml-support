@@ -80,9 +80,11 @@ def test_wheel_runner_keeps_optional_core_and_isolated_offline_smoke_boundaries(
         "test_matlab_source_boundaries.py", "test_matlab_source_extractor.py",
         "test_simulink_extract.py", "test_simulink_stateflow.py",
         "test_matlab_watch_context.py", "test_matlab_upstream123_extraction.py",
+        "test_matlab_objc_routing.py", "test_matlab_objc_cache_epoch.py",
     }
     native = {Path(path).as_posix() for path in selected_tests(ROOT)}
-    assert reviewed | {f"tests/{name}" for name in model_tests} <= native
+    shared = {"tests/test_4978_reconcile_cost.py", "tests/test_plugin_manifests.py"}
+    assert reviewed | shared | {f"tests/{name}" for name in model_tests} <= native
     assert '"socket.connect"' in smoke and '"subprocess.Popen"' in smoke
     assert "sys.addaudithook(offline_guard)" in smoke
     assert "QML_PARSER_MISSING" in smoke

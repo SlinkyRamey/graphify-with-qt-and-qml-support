@@ -12398,8 +12398,36 @@ def _is_objc_header(path: Path, head: bytes | None = None) -> bool:
     return any(marker in data for marker in _OBJC_HEADER_MARKERS)
 
 
+_OBJC_SOURCE_WORD = re.compile(rb"[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*")
+_OBJC_SOURCE_IMPORT = re.compile(rb"#[ \t]*import\b")
+
+
+def _objc_prefix_proves_native(head: bytes) -> bool:
+    """Resolve percent/operator ambiguity only with a clean, bounded native tree."""
+    try:
+        import tree_sitter_objc
+        from tree_sitter import Language, Parser
+        root = Parser(Language(tree_sitter_objc.language())).parse(head).root_node
+    except (AttributeError, ImportError, LookupError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    if root.has_error:
+        return False
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.type in {"class_interface", "class_implementation", "protocol_declaration", "module_import"}:
+            return True
+        if node.type == "at_expression":
+            for child in node.named_children:
+                function = child.child_by_field_name("function") if child.type == "call_expression" else None
+                if function is not None and function.text == b"protocol":
+                    return True
+        stack.extend(node.named_children)
+    return False
+
+
 def _is_objc_source(path: Path) -> bool:
-    """Identify visible Objective-C directives in a bounded shared-suffix prefix."""
+    """Admit visible native mechanisms in one bounded shared-suffix prefix."""
     try:
         if not path.is_file():
             return False
@@ -12407,30 +12435,113 @@ def _is_objc_source(path: Path) -> bool:
             head = stream.read(256 * 1024).removeprefix(b"\xef\xbb\xbf")
     except OSError:
         return False
-    # MATLAB block comments can contain whole Objective-C examples. Markers
-    # embedded in either language's comments or a quoted line are inert.
-    in_matlab_comment = False
-    in_c_comment = False
-    for line in head.splitlines():
-        token = line.strip()
+    # This hint owns no declarations. Skip inert syntax in the two source
+    # dialects, then require a declaration name or native expression shape.
+    tokens: list[bytes] = []
+    offset = line_start = previous_end = 0
+    in_matlab_comment = saw_percent = False
+    size = len(head)
+
+    def advance(end: int) -> None:
+        nonlocal offset, line_start
+        newline = head.rfind(b"\n", offset, end)
+        if newline >= 0:
+            line_start = newline + 1
+        offset = end
+
+    def line_end(start: int) -> int:
+        newline = head.find(b"\n", start)
+        return size if newline < 0 else newline + 1
+
+    while offset < size:
+        char = head[offset]
         if in_matlab_comment:
-            in_matlab_comment = token != b"%}"
+            end = line_end(offset)
+            if head[offset:end].strip() == b"%}":
+                in_matlab_comment = False
+            advance(end)
             continue
-        if token == b"%{" and not in_c_comment:
-            in_matlab_comment = True
+        if char in b" \t\r\n\v\f":
+            advance(offset + 1)
             continue
-        while in_c_comment or token.startswith(b"/*"):
-            _, end, token = token.partition(b"*/")
-            in_c_comment = not end
-            if in_c_comment:
-                break
-            token = token.lstrip()
-        if not in_c_comment and _OBJC_IMPL_START.match(token):
+        leading = previous_end <= line_start
+        if char == 37:
+            saw_percent = True
+            end = line_end(offset)
+            in_matlab_comment = leading and head[offset:end].strip() == b"%{"
+            advance(end)
+            continue
+        if head[offset:offset + 2] == b"/*":
+            close = head.find(b"*/", offset + 2)
+            advance(size if close < 0 else close + 2)
+            continue
+        if head[offset:offset + 2] == b"//" or (char == 33 and leading):
+            end = line_end(offset)
+            while (head[offset:offset + 2] == b"//" and end < size
+                   and head.endswith((b"\\\n", b"\\\r\n"), offset, end)):
+                end = line_end(end)
+            advance(end)
+            continue
+        if char == 35 and leading:
+            if _OBJC_SOURCE_IMPORT.match(head, offset):
+                return True
+            # Macro replacements and diagnostic payloads supply no native
+            # declaration evidence, including their backslash continuations.
+            end = line_end(offset)
+            while end < size and head.endswith((b"\\\n", b"\\\r\n"), offset, end):
+                end = line_end(end)
+            advance(end)
+            continue
+        if char in (34, 39):
+            prior = tokens[-1] if tokens else b""
+            transpose = (char == 39 and previous_end == offset
+                         and (prior in {b")", b"]", b"}", b"."} or prior.isdigit()
+                              or (_OBJC_SOURCE_WORD.fullmatch(prior) is not None
+                                  and prior not in {b"return", b"case"})))
+            if transpose:
+                tokens.append(b"'")
+                previous_end = offset + 1
+                advance(previous_end)
+                continue
+            end = offset + 1
+            while end < size:
+                if head[end] == 92:
+                    end += 2
+                elif head[end] == char:
+                    end += 1
+                    if end < size and head[end] == char:
+                        end += 1
+                    else:
+                        break
+                else:
+                    end += 1
+            end = min(end, size)
+            tokens.append(b"<literal>")
+            previous_end = end
+            advance(end)
+            continue
+        word = _OBJC_SOURCE_WORD.match(head, offset)
+        end = word.end() if word else offset + 1
+        tokens.append(head[offset:end])
+        previous_end = end
+        advance(end)
+    for index in range(len(tokens) - 2):
+        if tokens[index] != b"@":
+            continue
+        marker, following = tokens[index + 1:index + 3]
+        if marker == b"protocol" and following == b"(":
             return True
-    return False
-
-
-_OBJC_IMPL_START = re.compile(rb"(?:@(?:interface|protocol|implementation|import)\b|#[ \t]*import\b)")
+        # A MATLAB function handle can carry the same ordinary identifier.
+        # Its expression introducer or absent declaration name is not ObjC.
+        previous = tokens[index - 1] if index else b""
+        if (marker in {b"interface", b"implementation", b"protocol", b"import"}
+                and _OBJC_SOURCE_WORD.fullmatch(following)
+                and previous not in {b"=", b"(", b"[", b"{", b",", b":", b"+", b"-", b"*", b"/", b".", b"~", b"&", b"|"}):
+            return True
+    # Percent is a comment in MATLAB and an operator in C. Only the existing
+    # native grammar may override that lexical uncertainty; no facts escape
+    # this bounded fallback and missing/partial providers remain inconclusive.
+    return saw_percent and _objc_prefix_proves_native(head)
 
 
 def _is_cpp_header(path: Path, head: bytes | None = None) -> bool:

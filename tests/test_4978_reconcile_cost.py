@@ -81,11 +81,16 @@ def test_h7_every_h_dialect_is_ast_owned(tmp_path, name):
 
 
 def test_h7_m_is_the_only_suffix_where_the_sniff_decides_none_ness(tmp_path):
-    """.m can be None (MATLAB), which is why a cheap predicate must keep it."""
+    """Both .m dialects are now owned; retain their exact parser dispatch.
+
+    The historical H7 identity predates MATLAB support. Its unsupported-input
+    expectation is superseded by REQ-MATLAB-001-AC01, while Objective-C and
+    unambiguous Objective-C++ must keep their established owners.
+    """
     paths = _write_fixtures(tmp_path / "f")
-    assert ex._get_extractor(paths["matlab.m"]) is None
-    assert ex._get_extractor(paths["objc.m"]) is not None
-    assert ex._get_extractor(paths["objcpp.mm"]) is not None
+    assert ex._get_extractor(paths["matlab.m"]) is ex.extract_matlab
+    assert ex._get_extractor(paths["objc.m"]) is ex.extract_objc
+    assert ex._get_extractor(paths["objcpp.mm"]) is ex.extract_objc
 
 
 def test_sniff_headers_flag_never_changes_none_ness(tmp_path):
@@ -319,6 +324,7 @@ class Probe:
         real_get = ex._get_extractor
         real_read_bytes = Path.read_bytes
         real_open = open
+        real_path_open = Path.open
         probe = self
 
         def get(path, **kwargs):
@@ -338,10 +344,15 @@ class Probe:
                 probe._active = None
 
         def counting_read_bytes(self):
+            # pathlib normally delegates to Path.open. Let that real read own
+            # the count, retaining this fallback for an implementation whose
+            # read_bytes entry point bypasses the instrumented open routes.
+            active = probe._active
+            before = probe.reconcile_reads[active] if active is not None else 0
             data = real_read_bytes(self)
-            if probe._active is not None:
-                probe.reconcile_reads[probe._active] += 1
-                probe.reconcile_bytes[probe._active] += len(data)
+            if active is not None and probe.reconcile_reads[active] == before:
+                probe.reconcile_reads[active] += 1
+                probe.reconcile_bytes[active] += len(data)
             return data
 
         class CountingFile:
@@ -364,15 +375,43 @@ class Probe:
                     probe.reconcile_bytes[probe._active] += len(data)
                 return data
 
-        def counting_open(file, mode="r", *args, **kwargs):
-            fh = real_open(file, mode, *args, **kwargs)
-            if "b" in mode and probe._active is not None:
-                return CountingFile(fh)
-            return fh
+        def counting_open(opener):
+            # Observe both production open routes. A delegated opener may
+            # already return our wrapper, so never wrap the same stream twice.
+            def tracked(file, mode="r", *args, **kwargs):
+                fh = opener(file, mode, *args, **kwargs)
+                if "b" in mode and probe._active is not None and not isinstance(fh, CountingFile):
+                    return CountingFile(fh)
+                return fh
+            return tracked
 
         monkeypatch.setattr(ex, "_get_extractor", get)
         monkeypatch.setattr(Path, "read_bytes", counting_read_bytes)
-        monkeypatch.setattr("builtins.open", counting_open)
+        monkeypatch.setattr("builtins.open", counting_open(real_open))
+        monkeypatch.setattr(Path, "open", counting_open(real_path_open))
+
+
+@pytest.mark.parametrize("route", ["builtins-open", "path-open", "path-read-bytes"])
+def test_probe_counts_each_real_binary_read_once(tmp_path, monkeypatch, route):
+    """A real delegated read remains one observation at every supported IO seam."""
+    path = tmp_path / "source.m"
+    raw = b"@implementation App\n@end\n"
+    path.write_bytes(raw)
+    probe = Probe()
+    probe.install(monkeypatch)
+    probe._active = str(path)
+    try:
+        if route == "path-read-bytes":
+            actual = path.read_bytes()
+        else:
+            opener = open if route == "builtins-open" else Path.open
+            with opener(path, "rb") as stream:
+                actual = stream.read()
+    finally:
+        probe._active = None
+    assert actual == raw
+    assert probe.reconcile_reads[str(path)] == 1
+    assert probe.reconcile_bytes[str(path)] == len(raw)
 
 
 def _run(corpus: Path, monkeypatch) -> tuple[Probe, list[str]]:

@@ -25,6 +25,9 @@ _UPSTREAM_NATIVE_TESTS = frozenset({
     "test_upstream123_partition_cache.py",
     "test_upstream123_preread_contract.py", "test_upstream123_parser_admission.py",
     "test_upstream123_kotlin_callable_context.py",
+    # Shared .m admission must retain the measured native head-read contract;
+    # generated plugin mirrors must match on every native source platform.
+    "test_4978_reconcile_cost.py", "test_plugin_manifests.py",
 })
 
 

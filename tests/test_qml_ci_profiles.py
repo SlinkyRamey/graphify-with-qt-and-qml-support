@@ -151,7 +151,8 @@ def test_req_qml022_ac06_native_profile_collects_shared_cpp_csharp_ownership(pro
     names = ("test_cpp_members.py", "test_csharp_fields.py", "test_field_call_ownership.py",
              "test_source_relationship_consumers.py", "test_upstream123_partition_cache.py",
              "test_upstream123_preread_contract.py", "test_upstream123_parser_admission.py",
-             "test_upstream123_kotlin_callable_context.py")
+             "test_upstream123_kotlin_callable_context.py", "test_4978_reconcile_cost.py",
+             "test_plugin_manifests.py")
     for name in names:
         (profile.root / "tests" / name).write_text("def test_boundary(): pass\n", encoding="utf-8")
     qml_ci.main()

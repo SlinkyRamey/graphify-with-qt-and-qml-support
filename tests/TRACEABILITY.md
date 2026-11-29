@@ -6453,7 +6453,7 @@ default and their superseded closure does not deliver new code.
 | REQ-MATLAB-002-AC01/AC02/AC03 / REQ-QML-011-AC01/AC04 / REQ-QML-018-AC06 | `tests/test_matlab_watch_context.py::test_req_matlab002_ac01_watch_context_excludes_models_in_caller_frame` exercises actual MATLAB/SLX refresh with same and copied caller frames. `::test_req_matlab002_ac02_ac03_watch_cohort_rejects_retains_and_recovers` covers deletion/ignore retirement and native context retention. The copied-root regression failed before current-frame identity selection. Existing semantic-document and ignore controls preserve typed context and accepted publication behavior. |
 | REQ-MATLAB-003-AC06 / REQ-CORE-004-AC02/AC03 | `tests/test_qml_ci_profiles.py` requires the native MATLAB grammar probe and rejection before pytest on missing grammar, while retaining all core/QML clean profiles. `tests/test_qml_platform_matrix.py` admits all11 model test modules and the unchanged107-case upstream inventory on the twelve current native/artifact lanes. |
 
-The stable local Windows Python3.12.14 frozen all-extras selection passed164
+The initial095e7427 local Windows Python3.12.14 frozen all-extras selection passed164
 cases with no skips or failures, including90 dedicated model cases. Extraction
 and retained-native controls passed174 cases separately; named selections
 overlap. Earlier under-ignored-root fixture failures and the CLI counterfactual
@@ -6467,3 +6467,48 @@ version change: all204 current locked package/version pairs and dependency
 floors remain intact. Source-bound wheel/install, current hosted PR and actual
 resulting-default execution remain separate acceptance gates. The historical
 private-corpus/native-toolbox evidence is not relabelled as current execution.
+
+### Shared `.m` admission and current-key retirement
+
+Adjacent review of095e7427 reproduced native Objective-C declarations being
+sent to MATLAB after visible prefixes. The corrected before selection contains
+12 genuine routing failures and14 passing controls. Earlier two mistaken
+unsupported-input assertions are retained separately: established informational
+`MATLAB_UNSUPPORTED` abstains without facts and does not promise a fatal source
+failure. No invented declaration remains the acceptance boundary.
+
+| Acceptance | Corrective production regression |
+| --- | --- |
+| REQ-MATLAB-001-AC01/AC02 | `tests/test_matlab_objc_routing.py` has34 cases covering declaration/attribute/inline-comment/modulo prefixes under LF/CRLF, direct-producer/facade/warm facts, inert MATLAB text/handles/shell/preprocessor payloads, native imports/protocol expressions, bounded reads, missing/partial fallback providers and long continuation rejection. Actual Objective-C grammar confirmation is restricted to the same prefix and emits no facts. |
+| REQ-MATLAB-001-AC01 / REQ-MATLAB-002-AC02 / REQ-MATLAB-003-AC03 | `tests/test_matlab_objc_cache_epoch.py::test_req_matlab001_ac01_002_ac02_previous_m3_facts_retire[objc-facade]`, `[objc-worker]`, `[matlab-facade]`, `[matlab-worker]` seed same-version/source salt3 facts, require current4 misses, then exercise actual producers and genuine warm hits. The old policy reproduced four failures before the change. |
+| REQ-MATLAB-002-AC03 | `tests/test_matlab_objc_cache_epoch.py::test_req_matlab002_ac03_current_m4_cache_failure_retains_and_recovers` derives the actual current4 cache target, forces a real replace error, asserts that it was reached and no temporary/new file remains, preserves previous AST/semantic bytes, then verifies repair and repeat. |
+| REQ-CORE-006-AC04 / REQ-QML-018-AC02 | `tests/test_matlab_objc_cache_epoch.py::test_req_core006_ac04_m4_policy_keeps_other_cache_contracts` retains SLX1, AST61, Qt35 and generic salt behavior. |
+
+The new shared-suffix module passed34 cases; its source/remap neighborhood
+passed114 without skips. The six epoch cases and related cache controls passed27
+without skips. Dedicated model inventory is now130 cases, not the earlier90.
+The combined stable correction selection passed 172 cases without skips on
+Windows Python 3.12.14. Its two warnings are the deliberate copied-root stat
+index controls, not hidden skips. Full Pyright analyzed 1,392 files and retained
+exactly the same 808 inherited diagnostics, with no added or removed diagnostic;
+the two added model regression modules and all model production modules have
+none. Ruff passed. These working-tree checks describe the correction bytes;
+hosted and installed qualification remain bound to their new committed revision.
+
+### Full-suite compatibility and generated plugin parity
+
+The actual095e7427 Python3.13 full suite reported three failures:
+`tests/test_4978_reconcile_cost.py::test_h7_m_is_the_only_suffix_where_the_sniff_decides_none_ness`,
+`::test_objc_m_resolves_once_and_reads_at_most_one_head`, and
+`tests/test_plugin_manifests.py::test_bundled_plugin_skills_match_packaged_claude_skill`.
+They reproduced locally on the composed source. The H7 identity is retained
+but its superseded unsupported-language oracle now requires exact MATLAB/ObjC/mm
+owners. The IO observer covers both actual open routes without duplicate counts;
+one-resolution/count1/256KiB assertions are unchanged. Three real entrypoint
+controls cover `open`, `Path.open` and `Path.read_bytes`.
+
+The complete reconcile module passed26 cases. Authoritative plugin sync after
+actual skill generation repaired the stale mirrored extraction rule, and all
+four plugin regressions passed. Both modules now join native source admission,
+alongside all13 model test modules and the unchanged upstream regression set.
+Old fail-fast source cancellations remain cancellations, not passing execution.
