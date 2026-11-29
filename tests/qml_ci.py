@@ -25,6 +25,9 @@ _UPSTREAM_NATIVE_TESTS = frozenset({
     "test_upstream123_partition_cache.py",
     "test_upstream123_preread_contract.py", "test_upstream123_parser_admission.py",
     "test_upstream123_kotlin_callable_context.py",
+    # Shared .m admission must retain the measured native head-read contract;
+    # generated plugin mirrors must match on every native source platform.
+    "test_4978_reconcile_cost.py", "test_plugin_manifests.py",
 })
 
 
@@ -35,7 +38,8 @@ def selected_tests(root, *, artifact_only=False):
     return sorted(str(path.relative_to(root)) for path in (root / "tests").glob("test_*.py")
                   if path.name in _UPSTREAM_NATIVE_TESTS or path.name.startswith((
                       "test_qml_", "test_qt_", "test_upstream_qt_", "test_upstream_100_",
-                      "test_cpp_", "test_csharp_", "test_field_call_", "test_source_relationship_")))
+                      "test_cpp_", "test_csharp_", "test_field_call_", "test_source_relationship_",
+                      "test_matlab_", "test_simulink_")))
 
 
 def run(*args, **kwargs):
@@ -48,6 +52,7 @@ def interpreter(environment):
 
 def main():
     root = Path(__file__).resolve().parent.parent
+    artifact_only = "--artifact-only" in sys.argv
     workspace = root / ".venv/qml-ci"
     wheel_directory = workspace / "wheel"
     run("uv", "build", "--wheel", "--python", sys.executable, "--out-dir", str(wheel_directory), cwd=root)
@@ -64,10 +69,16 @@ def main():
     with tempfile.TemporaryDirectory() as neutral:
         run(interpreter(extra), "-I", smoke, cwd=neutral)
         run(interpreter(core), "-I", smoke, "--core-only", cwd=neutral)
+        if not artifact_only:
+            # Native model cases must exercise the MATLAB grammar bundled
+            # with the QML extra. A missing grammar must fail before pytest.
+            run(interpreter(extra), "-I", "-c",
+                "from tree_sitter_language_pack import get_language\n"
+                "assert get_language('matlab').name == 'matlab'", cwd=neutral)
     # Native source tests include joint Terraform/Qt refresh contracts. Admit
     # that declared extra only after clean QML/core wheel proof has succeeded;
     # Ubuntu's artifact-only profile retains its original optional boundaries.
-    if "--artifact-only" not in sys.argv:
+    if not artifact_only:
         run("uv", "pip", "install", "--python", interpreter(extra), str(wheel) + "[terraform]")
     environment = dict(os.environ, GRAPHIFY_QML_TEST_WHEEL=str(wheel), PYTHONUTF8="1")
     # Only this owning pytest process may write the CI report. Nested launcher
@@ -76,7 +87,7 @@ def main():
     report_arguments = [f"--junitxml={report_path}"] if report_path else []
     # The same stateless inventory drives execution and offline collection
     # guards. Linux still owns the full suite; artifact-only keeps clean smokes.
-    tests = selected_tests(root, artifact_only="--artifact-only" in sys.argv)
+    tests = selected_tests(root, artifact_only=artifact_only)
     run(interpreter(extra), "-X", "utf8", "-m", "pytest", *tests, "-q", "-ra", "--tb=short", *report_arguments,
         cwd=root, env=environment)
 

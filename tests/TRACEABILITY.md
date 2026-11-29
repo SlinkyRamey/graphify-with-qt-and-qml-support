@@ -6322,3 +6322,193 @@ bridges passed185cases, with no skips. Static analysis uses the explicit frozen
 development interpreter:808 inherited errors and zero warnings remain, two
 fewer errors than the first integration source. Wrong-interpreter results are
 retained separately and do not describe that supported development profile.
+
+
+
+## INC-MATLAB-01 — Saved MATLAB and Simulink structure
+
+The [requirements](../docs/REQUIREMENTS.md#matlab-and-simulink) and
+[design](../docs/matlab/DESIGN.md) describe the offline source profile.
+
+| Criterion | Source and pipeline evidence |
+| --- | --- |
+| REQ-MATLAB-001-AC01 | `test_extract.py::test_get_extractor_routes_matlab_m_away_from_objc`, `test_matlab_m_routes_to_source_extractor`, existing `test_language_overrides.py`, and `test_matlab_source_extractor.py::test_matlab_parser_missing_does_not_invent_declarations` |
+| REQ-MATLAB-001-AC02 | `test_matlab_source_extractor.py` and `test_matlab_source_boundaries.py` cover class members, lexical ownership, separate identities, encoding, shadowing, indexing and file-scope binding |
+| REQ-MATLAB-001-AC03 | `test_simulink_extract.py::test_req_matlab001_ac03_ac04_split_signals_and_subsystem_mapping`, `test_req_matlab001_ac03_flat_library_references` and `test_simulink_stateflow.py` |
+| REQ-MATLAB-001-AC04 | Split signal and local SID tests in `test_simulink_extract.py`; the CLI direction test also reads back normal and typed-storage graphs |
+| REQ-MATLAB-002-AC01 | `test_matlab_simulink_pipeline.py::test_req_matlab_002_ac01_ac02_cli_persists_exact_saved_direction_and_dependencies`, `test_workspace_file_link_requires_matlab_source_type`, and the MATLAB corpus/private/package and model API witness tests |
+| REQ-MATLAB-002-AC02 | `test_matlab_simulink_pipeline.py::test_req_matlab_002_ac02_incremental_target_add_ambiguity_and_remove`, `test_languages.py::test_matlab_file_ownership_survives_warm_cache_and_mixed_language`, and the model move/rename test |
+| REQ-MATLAB-002-AC03 | `test_matlab_simulink_pipeline.py::test_req_matlab_002_ac03_corrupt_archive_retains_accepted_products_and_retries` exercises actual CLI extract and update rejection and retry; malformed, cyclic and over-limit package fixtures cover reader admission |
+
+Local verification uses Windows, the pinned optional grammar, independent
+archive comparisons and a fresh installed core/MATLAB profile. The private
+reference corpus stays outside the test fixtures. Its saved model, block,
+signal, dependency and supported Stateflow records were compared against
+the exported graph, and cold and warm output bytes agreed. Runtime model
+validation and active variant evaluation are separate. Hosted platform
+verification remains open.
+
+The aligned Windows run used `python -m pytest tests -q --tb=short -rs` with
+isolated scratch, cache and JUnit destinations. It completed with 16,089
+passes, 220 skips and one expected failure. All six parallel Terraform cache
+cases passed after the test process and workers used the same installed package
+version. The focused suite and installed profiles exercised the ordinary CLI,
+direct API, warm caches, persisted direction, failed refresh retention and
+successful retry. The final wheel matched its source and both clean profiles
+installed from locked dependencies offline. Ruff, the lock check, generated
+artifact validation and an AST-only repository graph update passed. The type
+check retained the baseline's 688 diagnostics with zero new diagnostics.
+
+## INC-MATLAB-02 — Product attribution
+
+| Criterion | Verification for the R2026b source profile |
+| --- | --- |
+| REQ-MATLAB-003-AC01 | `test_matlab_product_attribution.py::test_req_matlab003_ac01_product_matrix_includes_all_selected_families` verifies all 12 products through the extraction facade. `test_req_matlab003_ac03_cli_cold_warm_and_reload_keep_distinct_source_sites` verifies exact same-line call sites and literal saved paths through both JSON graph profiles. |
+| REQ-MATLAB-003-AC02 | `test_req_matlab003_ac02_stateflow_product_requires_a_saved_stateflow_chart`, `test_req_matlab003_ac02_simulink_reference_matching_is_exact_and_offline`, and `test_req_matlab003_ac02_lexical_guards_and_corpus_names_win` in `test_matlab_product_attribution.py` cover block, library and syntax boundaries. `test_matlab_assigned_load.py::test_req_matlab003_ac02_assigned_load_preserves_only_proved_product_sites` reproduces the native-audit miss and covers the no-output, workspace mutation and shadow cases. |
+| REQ-MATLAB-003-AC03 | The CLI cold/warm test above, `test_req_matlab003_ac03_watcher_retracts_and_restores_evidence_for_project_shadows` and `test_req_matlab003_ac03_corrupt_model_retains_attribution_and_accepts_repair` verify update, retraction, rejection and recovery against actual graph products. |
+| REQ-MATLAB-003-AC04 | An independent saved-archive read and isolated R2026b per-file dependency analyses compared all 189 reference inputs. Graphify retained 995 located witnesses, including all 136 external library occurrences across 11 exact paths and seven verified Stateflow charts. Cold/warm graph bytes agreed. Private source and native reports stay in local evidence. |
+
+The reference corpus exercised nine products. Simulink Control Design,
+Symbolic Math Toolbox and Model Predictive Control Toolbox were verified by
+synthetic cases, with no corresponding source witnesses or native dependency
+reports in this snapshot. The 47 Simulink 3D Animation witnesses are shared
+associations. MathWorks reported Aerospace Blockset in the aggregate and
+multiple possible 3D product owners in its MATLAB scan. The graph records
+the documented association to Simulink 3D Animation with shared ownership.
+The two direct Parallel Computing misses from assigned `load` were corrected.
+The remaining native-certain Control System Toolbox file discrepancy at this
+checkpoint was resolved in INC-MATLAB-03. The per-file comparison retains all
+differences.
+
+The Windows focused command selected the MATLAB/Simulink extractor and
+pipeline tests, watcher, language resolvers and cross-language call resolver
+tests with isolated pytest output. It passed 271 cases with six existing
+platform skips. A broader parallel attempt encountered memory exhaustion.
+The three modules with recorded failures passed all 112 cases on isolated
+retry. Full-suite completion for this increment remains open. Ruff and
+the offline lock check passed, and Pyright retained 688 baseline diagnostics
+with zero new ones. A fresh source-matched wheel passed core and MATLAB
+consumer checks, including product evidence, rejection and retry. The
+repository graph was refreshed with AST-only `graphify update .`.
+
+## INC-MATLAB-03 — State-space constructor attribution
+
+| Criterion | Verification for the R2026b source profile |
+| --- | --- |
+| REQ-MATLAB-003-AC05 | `test_matlab_control_signature.py::test_req_matlab003_ac05_records_exact_matrix_constructor_sites` verifies numeric and zero-matrix sites, same-line identity, and LF/CRLF continuation provenance. Replaying the previous resolver produced zero positive witnesses. The previous parser rejected the continued CRLF fixture. |
+| REQ-MATLAB-003-AC05 | `test_req_matlab003_ac05_leaves_ambiguous_call_shapes_unassigned`, `test_req_matlab003_ac05_ss_shadow_prevents_vendor_attribution`, and `test_req_matlab003_ac05_zeros_shadow_preserves_independent_literal_sites` verify rejection of conversion, MPC options, nonpositional forms, and lexical and corpus overrides. |
+| REQ-MATLAB-003-AC05 | `test_req_matlab003_ac05_watcher_retracts_and_restores_cached_signature` verifies actual graph rebuilds when a local helper is added and removed. The restored witness keeps its identity and metadata. |
+
+The independent R2026b native receipt identifies Control System Toolbox for
+the unchanged reference input. The rebuilt 189-file graph adds exactly six
+source-located `ss(A,B,C,D)` witnesses and preserves every prior node and
+edge. Cold and warm exports match byte for byte. The snapshot has zero
+unmatched native-certain MATLAB file/product pairs. Shared and indirect
+differences in the native product-set comparison remain separate.
+
+The focused Windows selection used `python -m pytest` with isolated cache,
+temporary and JUnit destinations. It passed 286 cases, including all 15
+new regression cases, with six existing platform skips. Fresh offline
+core and MATLAB wheel consumers passed. The MATLAB consumer graph retained
+the exact signature metadata. This selection covers the extraction,
+watcher and cross-language boundaries of the change.
+
+## INC-MATLAB-04 — Hosted source validation
+
+| Criterion | Source and workflow evidence |
+| --- | --- |
+| REQ-MATLAB-003-AC06 | `test_qml_platform_matrix.py::test_wheel_runner_keeps_optional_core_and_isolated_offline_smoke_boundaries` reproduces the omission of MATLAB and Simulink files in the native selector and verifies the corrected inventory and unchanged artifact-only selection. |
+| REQ-MATLAB-003-AC06 | `test_qml_ci_profiles.py::test_req_matlab003_ac06_missing_native_grammar_stops_before_source_tests` verifies the actual runner's grammar rejection boundary. The native, clean-smoke and artifact-only profile tests verify command ordering and interpreter identity. |
+
+The local Windows selection ran the three wheel policy/inventory modules
+and eight dedicated MATLAB/Simulink modules with isolated pytest output.
+All 94 cases passed, including 81 MATLAB/Simulink cases, with zero skips.
+The installed pinned parser loaded the MATLAB grammar. Hosted acceptance
+requires JUnit case readback from the reviewed revision's Linux full-suite
+lanes and Windows/macOS native wheel lanes.
+
+The first hosted Linux suite to finish reproduced a product witness
+compatibility gap in `test_extract.py::test_matlab_m_routes_to_source_extractor`.
+The old assertion expected exactly the source file and function kinds, and
+the new witness lacked its own kind. The same `KeyError` reproduced locally
+before correction. The revised check still asserts both declaration kinds
+and their ownership, and additionally requires a distinct
+`matlab_product` witness linked to the source file. The product consumer
+checks also verify that its kind survives graph publication.
+The corrected local selection passed all 97 cases with zero skips,
+including the original routing check, its adjacent dispatch/ownership
+checks, and the dedicated model and wheel-profile suites.
+
+## INC-MATLAB-05 — Current Qt/QML/upstream integration
+
+Integrate MATLAB source400b6dd3 with fork default7c57f402 (Graphify0.9.123).
+Old PR11 checks used basebcda696f and syntheticcac69521; they do not verify
+this composition. Legacy Qt PRs2–6 are already ancestors of the delivered
+default and their superseded closure does not deliver new code.
+
+| Acceptance | Exact current production regression |
+| --- | --- |
+| REQ-MATLAB-002-AC02 / REQ-MATLAB-003-AC03 / REQ-CORE-006-AC04 | `tests/test_matlab_upstream123_extraction.py::test_req_matlab002_ac02_same_byte_model_owners_are_real_cache_hits[facade]` and `[worker]` retain actual path-owned MATLAB and SLX warm hits. `::test_req_core006_ac04_astro_refresh_preserves_warm_model_hits[facade]` and `[worker]` reparse changed Astro authority while warmed model/Python inputs remain hits and the refreshed result is reusable. Two isolated in-process variants reject each lost cache policy without modifying repository bytes. |
+| REQ-MATLAB-002-AC01/AC02 | `tests/test_matlab_cli_saved_context.py::test_req_matlab002_ac01_ac02_incremental_cli_keeps_native_saved_context` exercises real persisted mixed-source incremental CLI extraction. The retired `_ctx_graph` spellings reproduced a successful update that lost the unchanged native call; `saved_graph` retains its exact provider and unchanged model identities. |
+| REQ-MATLAB-002-AC01/AC02/AC03 / REQ-QML-011-AC01/AC04 / REQ-QML-018-AC06 | `tests/test_matlab_watch_context.py::test_req_matlab002_ac01_watch_context_excludes_models_in_caller_frame` exercises actual MATLAB/SLX refresh with same and copied caller frames. `::test_req_matlab002_ac02_ac03_watch_cohort_rejects_retains_and_recovers` covers deletion/ignore retirement and native context retention. The copied-root regression failed before current-frame identity selection. Existing semantic-document and ignore controls preserve typed context and accepted publication behavior. |
+| REQ-MATLAB-003-AC06 / REQ-CORE-004-AC02/AC03 | `tests/test_qml_ci_profiles.py` requires the native MATLAB grammar probe and rejection before pytest on missing grammar, while retaining all core/QML clean profiles. `tests/test_qml_platform_matrix.py` admits all11 model test modules and the unchanged107-case upstream inventory on the twelve current native/artifact lanes. |
+
+The initial095e7427 local Windows Python3.12.14 frozen all-extras selection passed164
+cases with no skips or failures, including90 dedicated model cases. Extraction
+and retained-native controls passed174 cases separately; named selections
+overlap. Earlier under-ignored-root fixture failures and the CLI counterfactual
+overlap are retained as intermediate evidence, not final qualification. The
+final stable run uses an external corpus root, owned reports and no coverage
+fallback. All14 unrelated result files retain exact original bytes.
+
+Both authoritative generation modes and all five independent generated-resource
+validators passed. The `matlab` optional alias adds no third-party package or
+version change: all204 current locked package/version pairs and dependency
+floors remain intact. Source-bound wheel/install, current hosted PR and actual
+resulting-default execution remain separate acceptance gates. The historical
+private-corpus/native-toolbox evidence is not relabelled as current execution.
+
+### Shared `.m` admission and current-key retirement
+
+Adjacent review of095e7427 reproduced native Objective-C declarations being
+sent to MATLAB after visible prefixes. The corrected before selection contains
+12 genuine routing failures and14 passing controls. Earlier two mistaken
+unsupported-input assertions are retained separately: established informational
+`MATLAB_UNSUPPORTED` abstains without facts and does not promise a fatal source
+failure. No invented declaration remains the acceptance boundary.
+
+| Acceptance | Corrective production regression |
+| --- | --- |
+| REQ-MATLAB-001-AC01/AC02 | `tests/test_matlab_objc_routing.py` has34 cases covering declaration/attribute/inline-comment/modulo prefixes under LF/CRLF, direct-producer/facade/warm facts, inert MATLAB text/handles/shell/preprocessor payloads, native imports/protocol expressions, bounded reads, missing/partial fallback providers and long continuation rejection. Actual Objective-C grammar confirmation is restricted to the same prefix and emits no facts. |
+| REQ-MATLAB-001-AC01 / REQ-MATLAB-002-AC02 / REQ-MATLAB-003-AC03 | `tests/test_matlab_objc_cache_epoch.py::test_req_matlab001_ac01_002_ac02_previous_m3_facts_retire[objc-facade]`, `[objc-worker]`, `[matlab-facade]`, `[matlab-worker]` seed same-version/source salt3 facts, require current4 misses, then exercise actual producers and genuine warm hits. The old policy reproduced four failures before the change. |
+| REQ-MATLAB-002-AC03 | `tests/test_matlab_objc_cache_epoch.py::test_req_matlab002_ac03_current_m4_cache_failure_retains_and_recovers` derives the actual current4 cache target, forces a real replace error, asserts that it was reached and no temporary/new file remains, preserves previous AST/semantic bytes, then verifies repair and repeat. |
+| REQ-CORE-006-AC04 / REQ-QML-018-AC02 | `tests/test_matlab_objc_cache_epoch.py::test_req_core006_ac04_m4_policy_keeps_other_cache_contracts` retains SLX1, AST61, Qt35 and generic salt behavior. |
+
+The new shared-suffix module passed34 cases; its source/remap neighborhood
+passed114 without skips. The six epoch cases and related cache controls passed27
+without skips. Dedicated model inventory is now130 cases, not the earlier90.
+The combined stable correction selection passed 172 cases without skips on
+Windows Python 3.12.14. Its two warnings are the deliberate copied-root stat
+index controls, not hidden skips. Full Pyright analyzed 1,392 files and retained
+exactly the same 808 inherited diagnostics, with no added or removed diagnostic;
+the two added model regression modules and all model production modules have
+none. Ruff passed. These working-tree checks describe the correction bytes;
+hosted and installed qualification remain bound to their new committed revision.
+
+### Full-suite compatibility and generated plugin parity
+
+The actual095e7427 Python3.13 full suite reported three failures:
+`tests/test_4978_reconcile_cost.py::test_h7_m_is_the_only_suffix_where_the_sniff_decides_none_ness`,
+`::test_objc_m_resolves_once_and_reads_at_most_one_head`, and
+`tests/test_plugin_manifests.py::test_bundled_plugin_skills_match_packaged_claude_skill`.
+They reproduced locally on the composed source. The H7 identity is retained
+but its superseded unsupported-language oracle now requires exact MATLAB/ObjC/mm
+owners. The IO observer covers both actual open routes without duplicate counts;
+one-resolution/count1/256KiB assertions are unchanged. Three real entrypoint
+controls cover `open`, `Path.open` and `Path.read_bytes`.
+
+The complete reconcile module passed26 cases. Authoritative plugin sync after
+actual skill generation repaired the stale mirrored extraction rule, and all
+four plugin regressions passed. Both modules now join native source admission,
+alongside all13 model test modules and the unchanged upstream regression set.
+Old fail-fast source cancellations remain cancellations, not passing execution.

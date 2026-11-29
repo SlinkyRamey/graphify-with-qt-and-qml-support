@@ -170,6 +170,27 @@ Reach for the graph when you need to understand a codebase, not just read throug
 
 ---
 
+### MATLAB and Simulink
+
+Graphify indexes MATLAB `.m` declarations and saved Simulink `.slx` model
+hierarchies, ports, signals, and literal dependencies. Install
+the optional MATLAB profile from a checkout of this fork with
+`uv sync --no-dev --extra matlab`. The SLX structural reader works with the
+core package. Both use the ordinary code-only extraction path.
+
+```sh
+uv run --no-sync graphify extract path/to/project --code-only
+```
+
+See the [supported source profiles and limits](docs/matlab/DESIGN.md).
+
+Product witnesses identify cataloged MathWorks APIs and saved library paths,
+with their source locations and the catalog release. Query by product name to
+find the corresponding calls or blocks. Run `graphify update .` in an existing
+MATLAB or Simulink project to add the witnesses to its graph. The initial R2026b
+profile lists 12 products.
+[Product attribution scope](docs/matlab/PLAN.md#inc-matlab-02--product-attribution)
+
 ## Benchmarks: 0.497 recall@10, 0 LLM credits
 
 | Benchmark | Metric | graphify | Field |

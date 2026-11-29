@@ -2986,6 +2986,7 @@ def _rebuild_code(
         )
         code_files = [Path(f) for f in detected['files']['code']]
         from graphify.qt_analysis_state import inspect_qt_analysis, commit_qt_analysis
+        from graphify.matlab_pipeline import exclude_model_sources, refresh_model_paths, require_complete_models
         qt_state = inspect_qt_analysis(watch_root, out, code_files,
                                       excludes=_persisted_excludes, gitignore=_gitignore_enabled)
         qt_full_refresh = qt_state.has_qt and qt_state.changed
@@ -3266,6 +3267,8 @@ def _rebuild_code(
                 print("[graphify watch] Qt/QML inputs changed; refreshing the live code corpus.")
             from graphify.csharp_incremental import refresh_csharp_paths
             wanted = refresh_csharp_paths(wanted, code_files, removed=deleted_paths, profile_changed=qt_state.changed)
+            # Model references depend on their whole admitted language slice.
+            wanted = refresh_model_paths(wanted, code_files, removed=deleted_paths)
             # A changed ignore policy can admit new files, while an empty
             # batch can still retire stale sources from an existing graph.
             if ignore_rules_changed:
@@ -3336,6 +3339,13 @@ def _rebuild_code(
                 }
                 ctx_live -= deleted_source_identities
                 ctx_live.discard(None)
+                # Model declarations belong to their separate corpus resolver.
+                # Use the same caller frame as ctx_live and the native helper;
+                # a copied graph can still record its original saved root.
+                exclude_model_sources(
+                    ctx_live, ctx_graph.get("nodes", []),
+                    lambda source: ctx_paths.absolute_identity(source, project_root),
+                )
                 resolution_context_nodes, resolution_context_edges = _borrow_resolution_context(
                     ctx_graph, ctx_paths, ctx_live, project_root, _is_ast_tier,
                 )
@@ -3360,6 +3370,7 @@ def _rebuild_code(
         # The count-based shrink guard cannot account for edge loss or unrelated
         # additions. QML failure rejects the candidate before any reconciliation.
         require_complete_qml(result, extract_targets, operation="update/watch", root=watch_root)
+        require_complete_models(result, scan_root=watch_root, publication_root=project_root)
         if project_root != watch_root and any(
             node.get("metadata", {}).get("qt", {}).get("contract_version") == 1
             for node in result.get("nodes", [])

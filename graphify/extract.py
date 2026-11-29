@@ -27,6 +27,7 @@ from .resolver_registry import (
     register as register_language_resolver,
     run_language_resolvers,
 )
+from .matlab_pipeline import extract_model_facts, model_cache_salt, partition_model_results, without_model_context
 from .ruby_resolution import resolve_ruby_member_calls
 from .csharp_dispatch import resolve_csharp_interface_dispatch
 from .go_dispatch import resolve_go_interface_dispatch
@@ -42,7 +43,7 @@ from .markdown_resolution import MARKDOWN_MENTION_SUFFIXES, resolve_markdown_men
 # --- migrated to graphify/extractors/ (see graphify/extractors/MIGRATION.md) ---
 from graphify.rcfile import (
     activate_language_overrides,
-    cache_salt,
+    cache_salt as cache_salt,
     effective_suffix,
     get_language_overrides,
     set_language_overrides,
@@ -94,6 +95,8 @@ from graphify.extractors.ocaml import extract_ocaml  # noqa: F401
 from graphify.extractors.pascal_forms import extract_delphi_form, extract_lazarus_form  # noqa: F401
 from graphify.extractors.powershell import extract_powershell, extract_powershell_manifest  # noqa: F401
 from graphify.extractors.r import extract_r, resolve_r_sourced_calls  # noqa: F401
+from graphify.extractors.matlab import extract_matlab
+from graphify.extractors.simulink import extract_simulink
 from graphify.extractors.qml import extract_qml  # noqa: F401
 from graphify.extractors.qml_metadata import extract_qmldir  # noqa: F401
 from graphify.extractors.qml_cmake import extract_cmake  # noqa: F401
@@ -266,7 +269,8 @@ def _safe_extract(
         # Root-aware Qt collectors share the same post-extraction secret
         # redaction boundary as generic extractors before cache publication.
         if extractor in (extract_python, extract_qml, extract_qmldir,
-                         extract_cmake, extract_qmake, extract_qrc, extract_qmltypes):
+                         extract_cmake, extract_qmake, extract_qrc, extract_qmltypes,
+                         extract_matlab, extract_simulink):
             return _redact_rationale_labels(extractor(path, root=scan_root))
         if extractor is extract_cpp and qt_test_context is not None:
             return _redact_rationale_labels(extractor(path, qt_test_context=qt_test_context))
@@ -12220,6 +12224,7 @@ _DISPATCH: dict[str, Any] = {
     ".hrl": extract_erlang,
     ".escript": extract_erlang,
     ".m": extract_objc,
+    ".slx": extract_simulink,
     ".mm": extract_objc,
     ".jl": extract_julia,
     ".f": extract_fortran,
@@ -12295,6 +12300,7 @@ _DISPATCH: dict[str, Any] = {
 # extract() to tell the user which extra restores the language.
 _EXTRA_FOR_EXTENSION = {
     ".qml": "qml",
+    ".m": "matlab",
     ".vb": "vbnet",
     ".r": "r",
     ".sol": "solidity",
@@ -12392,18 +12398,150 @@ def _is_objc_header(path: Path, head: bytes | None = None) -> bool:
     return any(marker in data for marker in _OBJC_HEADER_MARKERS)
 
 
-def _is_objc_source(path: Path) -> bool:
-    """Whether a `.m` file is Objective-C rather than MATLAB/Octave (#1702).
+_OBJC_SOURCE_WORD = re.compile(rb"[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*")
+_OBJC_SOURCE_IMPORT = re.compile(rb"#[ \t]*import\b")
 
-    `.m` is shared by Objective-C implementation files and MATLAB (also Octave).
-    The suffix map routes `.m` to extract_objc unconditionally, which force-parses
-    MATLAB through the Objective-C tree-sitter grammar and emits garbage nodes/edges
-    (worse than skipping). A genuine ObjC `.m` always carries an ObjC directive
-    (@implementation/@interface/@import/#import); MATLAB has none of them. Reuses
-    the same marker set as the `.h` sniff. `.mm` is unambiguously Objective-C++ and
-    is not sniffed.
-    """
-    return _is_objc_header(path)
+
+def _objc_prefix_proves_native(head: bytes) -> bool:
+    """Resolve percent/operator ambiguity only with a clean, bounded native tree."""
+    try:
+        import tree_sitter_objc
+        from tree_sitter import Language, Parser
+        root = Parser(Language(tree_sitter_objc.language())).parse(head).root_node
+    except (AttributeError, ImportError, LookupError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+    if root.has_error:
+        return False
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.type in {"class_interface", "class_implementation", "protocol_declaration", "module_import"}:
+            return True
+        if node.type == "at_expression":
+            for child in node.named_children:
+                function = child.child_by_field_name("function") if child.type == "call_expression" else None
+                if function is not None and function.text == b"protocol":
+                    return True
+        stack.extend(node.named_children)
+    return False
+
+
+def _is_objc_source(path: Path) -> bool:
+    """Admit visible native mechanisms in one bounded shared-suffix prefix."""
+    try:
+        if not path.is_file():
+            return False
+        with path.open("rb") as stream:
+            head = stream.read(256 * 1024).removeprefix(b"\xef\xbb\xbf")
+    except OSError:
+        return False
+    # This hint owns no declarations. Skip inert syntax in the two source
+    # dialects, then require a declaration name or native expression shape.
+    tokens: list[bytes] = []
+    offset = line_start = previous_end = 0
+    in_matlab_comment = saw_percent = False
+    size = len(head)
+
+    def advance(end: int) -> None:
+        nonlocal offset, line_start
+        newline = head.rfind(b"\n", offset, end)
+        if newline >= 0:
+            line_start = newline + 1
+        offset = end
+
+    def line_end(start: int) -> int:
+        newline = head.find(b"\n", start)
+        return size if newline < 0 else newline + 1
+
+    while offset < size:
+        char = head[offset]
+        if in_matlab_comment:
+            end = line_end(offset)
+            if head[offset:end].strip() == b"%}":
+                in_matlab_comment = False
+            advance(end)
+            continue
+        if char in b" \t\r\n\v\f":
+            advance(offset + 1)
+            continue
+        leading = previous_end <= line_start
+        if char == 37:
+            saw_percent = True
+            end = line_end(offset)
+            in_matlab_comment = leading and head[offset:end].strip() == b"%{"
+            advance(end)
+            continue
+        if head[offset:offset + 2] == b"/*":
+            close = head.find(b"*/", offset + 2)
+            advance(size if close < 0 else close + 2)
+            continue
+        if head[offset:offset + 2] == b"//" or (char == 33 and leading):
+            end = line_end(offset)
+            while (head[offset:offset + 2] == b"//" and end < size
+                   and head.endswith((b"\\\n", b"\\\r\n"), offset, end)):
+                end = line_end(end)
+            advance(end)
+            continue
+        if char == 35 and leading:
+            if _OBJC_SOURCE_IMPORT.match(head, offset):
+                return True
+            # Macro replacements and diagnostic payloads supply no native
+            # declaration evidence, including their backslash continuations.
+            end = line_end(offset)
+            while end < size and head.endswith((b"\\\n", b"\\\r\n"), offset, end):
+                end = line_end(end)
+            advance(end)
+            continue
+        if char in (34, 39):
+            prior = tokens[-1] if tokens else b""
+            transpose = (char == 39 and previous_end == offset
+                         and (prior in {b")", b"]", b"}", b"."} or prior.isdigit()
+                              or (_OBJC_SOURCE_WORD.fullmatch(prior) is not None
+                                  and prior not in {b"return", b"case"})))
+            if transpose:
+                tokens.append(b"'")
+                previous_end = offset + 1
+                advance(previous_end)
+                continue
+            end = offset + 1
+            while end < size:
+                if head[end] == 92:
+                    end += 2
+                elif head[end] == char:
+                    end += 1
+                    if end < size and head[end] == char:
+                        end += 1
+                    else:
+                        break
+                else:
+                    end += 1
+            end = min(end, size)
+            tokens.append(b"<literal>")
+            previous_end = end
+            advance(end)
+            continue
+        word = _OBJC_SOURCE_WORD.match(head, offset)
+        end = word.end() if word else offset + 1
+        tokens.append(head[offset:end])
+        previous_end = end
+        advance(end)
+    for index in range(len(tokens) - 2):
+        if tokens[index] != b"@":
+            continue
+        marker, following = tokens[index + 1:index + 3]
+        if marker == b"protocol" and following == b"(":
+            return True
+        # A MATLAB function handle can carry the same ordinary identifier.
+        # Its expression introducer or absent declaration name is not ObjC.
+        previous = tokens[index - 1] if index else b""
+        if (marker in {b"interface", b"implementation", b"protocol", b"import"}
+                and _OBJC_SOURCE_WORD.fullmatch(following)
+                and previous not in {b"=", b"(", b"[", b"{", b",", b":", b"+", b"-", b"*", b"/", b".", b"~", b"&", b"|"}):
+            return True
+    # Percent is a comment in MATLAB and an operator in C. Only the existing
+    # native grammar may override that lexical uncertainty; no facts escape
+    # this bounded fallback and missing/partial providers remain inconclusive.
+    return saw_percent and _objc_prefix_proves_native(head)
 
 
 def _is_cpp_header(path: Path, head: bytes | None = None) -> bool:
@@ -12474,13 +12612,10 @@ def _get_extractor(path: Path, *, sniff_headers: bool = True) -> Any | None:
         # grammar has no class_specifier). Reroute to extract_cpp (#1547).
         if _is_cpp_header(path, head):
             return extract_cpp
-    # `.m` is Objective-C OR MATLAB. extract_objc unconditionally would force-parse
-    # MATLAB through the ObjC grammar into garbage (#1702). Route to extract_objc
-    # only when the file actually looks like Objective-C; otherwise leave it without
-    # an extractor (surfaced by the no-AST-extractor warning, #1689) rather than
-    # mis-parsed. `.mm` is unambiguously Objective-C++ and stays on extract_objc.
+    # Preserve explicit remaps and the existing ObjC content branch (#1702).
+    # The MATLAB grammar still has to recognize the remaining input as source.
     if suffix == ".m" and not _is_objc_source(path):
-        return None
+        return extract_matlab
     # Extensionless files: resolve by shebang, mirroring detect.classify_file.
     # Without this, detect labels e.g. `#!/usr/bin/env bash` CLIs as code but
     # extraction returns no extractor and the file silently contributes nothing.
@@ -12544,9 +12679,9 @@ def _extract_single_file(args: tuple, *, refresh_astro_cache: bool = False) -> t
     suffix = effective_suffix(path)
     bypass_cache = suffix in _JS_CACHE_BYPASS_SUFFIXES or qt_syntax_cache_bypass(path, native=native_cache_bypass)
 
-    # Check cache first (avoid re-extraction)
+    # Keep path-owned model keys while Astro dependency refreshes bypass hits.
     if not bypass_cache and not (refresh_astro_cache and suffix == ".astro"):
-        cached = load_cached(path, root, cache_root=cache_location, salt=cache_salt(path))
+        cached = load_cached(path, root, cache_root=cache_location, salt=model_cache_salt(path, root))
         if cached is not None:
             return idx, cached
 
@@ -12563,7 +12698,7 @@ def _extract_single_file(args: tuple, *, refresh_astro_cache: bool = False) -> t
     # An intentional decline or virtual workspace root (result.get("skipped"))
     # is cached so repeat runs do not re-extract and re-report it (#3910).
     if not bypass_cache and "error" not in result and (result.get("nodes") or result.get("skipped")):
-        save_cached(path, result, root, cache_root=cache_location, salt=cache_salt(path))
+        save_cached(path, result, root, cache_root=cache_location, salt=model_cache_salt(path, root))
     return idx, result
 
 
@@ -12820,7 +12955,7 @@ def _extract_sequential(
         # See _extract_single_file: don't cache an anomalous zero-node result (#1666),
         # but cache intentional declines/virtual manifests carrying `skipped` (#3910).
         if not bypass_cache and "error" not in result and (result.get("nodes") or result.get("skipped")):
-            save_cached(path, result, root, cache_root=cache_location, salt=cache_salt(path))
+            save_cached(path, result, root, cache_root=cache_location, salt=model_cache_salt(path, root))
         per_file[idx] = result
     if total_files >= _PROGRESS_INTERVAL:
         # Consistent denominator with the intermediate lines (#1693).
@@ -12890,6 +13025,9 @@ def extract(
         refresh_astro_cache: reparse Astro files after a JS/TS resolver input
             changes. Fresh results replace the ordinary per-file AST cache.
     """
+    resolution_context_nodes, resolution_context_edges = without_model_context(
+        resolution_context_nodes, resolution_context_edges,
+    )
     if resolution_context_nodes:
         # Persisted C# method labels carry their owner (#4883); the resolvers
         # match the bare `.Name()` form a fresh extraction produces.
@@ -13028,8 +13166,10 @@ def extract(
             continue
         suffix = effective_suffix(path)
         bypass_cache = suffix in _JS_CACHE_BYPASS_SUFFIXES or qt_syntax_cache_bypass(path, native=native_cache_bypass)
+        # The facade and worker must share both dependency-refresh admission
+        # and the source-owned model cache key before handing bytes to parsers.
         if not bypass_cache and not (refresh_astro_cache and suffix == ".astro"):
-            cached = load_cached(path, root, cache_root=cache_location, salt=cache_salt(path))
+            cached = load_cached(path, root, cache_root=cache_location, salt=model_cache_salt(path, root))
             if cached is not None:
                 per_file[i] = cached
                 cache_hits += 1
@@ -13336,6 +13476,9 @@ def extract(
             f"no symbols for: {_shown_sl}{_more_sl}",
             file=sys.stderr, flush=True,
         )
+
+    # Resolve saved model facts outside the generic callable/type indexes.
+    model_results, per_file = partition_model_results(per_file)
 
     for path, result in zip(paths, per_file):
         if path.suffix in (".tf", ".tfvars", ".hcl"):
@@ -15109,6 +15252,10 @@ def extract(
     # marker so edge eviction can be tier-scoped: re-extracting a source
     # replaces its AST edges without evicting the semantic edges the AST
     # pass cannot regenerate (#1865).
+    if model_results:
+        model_nodes, model_edges = extract_model_facts(model_results, root)
+        all_nodes.extend(model_nodes)
+        all_edges.extend(model_edges)
     for n in all_nodes:
         n["_origin"] = "ast"
     for e in all_edges:
