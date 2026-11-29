@@ -70,6 +70,7 @@ def _validate(data, root):
     _span(sources["src/worker.cpp"], include["span"], b'#include "../include/worker.h"')
 
     owner = _node(data, "include/worker.h", "Worker", "cpp_class")
+    assert owner["metadata"]["type_path"] == "Worker"
     fact = owner["metadata"]["cpp_class"]
     assert fact["is_definition"] is True and fact["ambiguous"] is False
     assert base64.b64decode(fact["qualified_name_b64"]) == b"Worker"
@@ -135,6 +136,11 @@ def _semantic(data):
         record = deepcopy(node)
         record["id"] = anchors[node["id"]]
         for family, fact in record.get("metadata", {}).items():
+            # Upstream lexical owner paths are semantic source facts, kept
+            # exact alongside the independently validated native byte proof.
+            if family == "type_path":
+                assert fact == "Worker"
+                continue
             assert family in {"cpp_class", "cpp_member", "cpp_constructor", "cpp_constructor_types", "cpp_declarator", "cpp_function"}
             for field in ("span", "definition_span", "source_size"):
                 fact.pop(field, None)
@@ -205,7 +211,7 @@ def test_req_qml003_ac04_non_qt_cpp_cli_newlines_keep_source_ownership_and_topol
 
 
 @pytest.mark.parametrize("corruption", ["span", "consistent_span", "source_size", "include",
-                                       "definition_span", "endpoint", "role", "member_omission",
+                                       "definition_span", "endpoint", "role", "owner_path", "member_omission",
                                        "member_body_omission", "member_body_span", "member_body_file",
                                        "identity_permutation", "declarator_span", "declarator_consistent_span",
                                        "declarator_kind", "declarator_omission", "function_span", "function_role", "function_omission"])
@@ -252,6 +258,8 @@ def test_req_qml014_ac04_non_qt_cpp_newline_oracle_rejects_corruption(cpp_builds
         edge["target"] = _node(changed, "src/worker.cpp", "useWorker()")["id"]
     elif corruption == "role":
         _node(changed, "include/worker.h", ".run()")["metadata"]["cpp_member"]["role"] = "definition"
+    elif corruption == "owner_path":
+        _node(changed, "include/worker.h", "Worker")["metadata"]["type_path"] = "Foreign.Worker"
     elif corruption.startswith("member_body_"):
         for data in (reference, changed):
             node = _node(data, "include/worker.h", ".run()")

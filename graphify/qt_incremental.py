@@ -19,7 +19,9 @@ QT_NAMED_METADATA = frozenset({"qmldir", "CMakeLists.txt"})
 # Direct source declarations must retain their AST tier before graph composition.
 # ComponentBehavior, bindable properties and generated moc include annotations
 # change accepted source evidence at the same installed package version.
-QT_POLICY_VERSION = 34
+# Replaying preread bytes after a native source edit cannot preserve an accepted
+# cohort. Refresh prior native facts even when installed package versions match.
+QT_POLICY_VERSION = 35
 
 
 def is_qt_metadata(path: str | Path) -> bool:

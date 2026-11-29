@@ -9744,12 +9744,25 @@ def _resolve_kotlin_import_targets(
     for node in all_nodes:
         if not str(node.get("source_file", "")).endswith((".kt", ".kts")):
             continue
-        metadata = node.get("metadata") or {}
-        package = metadata.get("namespace")
+        # Types retain their source-owned JVM package requirement. A persisted
+        # top-level callable has a separate producer namespace and callable
+        # role, so caller-only scans can borrow it without reopening providers.
+        # A failed type marker cannot borrow that callable authority by name.
+        metadata = node.get("metadata")
+        if not isinstance(metadata, dict):
+            continue
         label = str(node.get("label", ""))
-        if package and label and not label.startswith(".") and node.get("type") != "namespace":
+        if node.get("_callable_class") is True and _is_type_like_definition(node):
+            package = metadata.get("jvm_package")
+            symbol = metadata.get("type_path", label.strip("()"))
+        elif (node.get("_callable") is True and node.get("_callable_class") is not True
+              and node.get("file_type") == "code" and label.endswith("()") and not label.startswith(".")):
+            package, symbol = metadata.get("namespace"), label[:-2]
+        else:
+            continue
+        if package and _valid_jvm_package_name(package) and isinstance(symbol, str) and symbol:
             pkg_symbols.setdefault(package, {}).setdefault(
-                metadata.get("type_path", label.strip("()")), set(),
+                symbol, set(),
             ).add(node["id"])
     for e in all_edges:
         if e.get("relation") != "imports":

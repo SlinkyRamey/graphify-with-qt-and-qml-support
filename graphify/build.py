@@ -556,6 +556,22 @@ def finalize_raw_graph_endpoints(data: dict) -> None:
     # nodes.
     mint_external_stubs_in_data(data)
     declared = {n.get("id") for n in nodes if isinstance(n, dict)}
+    # Endpoint completion does not authorize a rejected source relationship.
+    # Reuse ordinary assembly's exact Qt bridge and language-family decisions,
+    # including their complete source-site ownership snapshot.
+    node_by_id = {n["id"]: n for n in nodes if isinstance(n, dict) and "id" in n}
+    ownership_edges = tuple(e for e in links if isinstance(e, dict)
+                            and e.get("context") == "qt_source_site")
+    from graphify.qt_metaobject import QtMetaobjectIndex
+    metaobject_index = QtMetaobjectIndex(node_by_id, ownership_edges)
+    suffixes: dict[str, str] = {}
+
+    def suffix_for(value):
+        spelling = str(value) if value else ""
+        if spelling not in suffixes:
+            suffixes[spelling] = Path(spelling).suffix.lower()
+        return suffixes[spelling]
+
     kept: list = []
     referenced: set = set()
     dropped_schema_edges = 0
@@ -577,7 +593,10 @@ def finalize_raw_graph_endpoints(data: dict) -> None:
                 attached = False
                 break
             e[field] = canonical
-        if attached:
+        if attached and _admit_graph_edge(
+                e.get("source", e.get("from")), e.get("target", e.get("to")), e,
+                nodes=node_by_id, ownership_edges=ownership_edges,
+                metaobject_index=metaobject_index, suffix_for=suffix_for):
             kept.append(e)
             referenced.add(e.get("source", e.get("from")))
             referenced.add(e.get("target", e.get("to")))
@@ -644,6 +663,56 @@ _EDGE_LANG_FAMILY: dict[str, str] = {
     ".sh": "shell", ".bash": "shell",
     ".ps1": "powershell", ".psm1": "powershell", ".psd1": "powershell",
 }
+
+
+def _admit_graph_edge(src, tgt, attrs, *, nodes, ownership_edges, metaobject_index, suffix_for):
+    """Apply the existing source-mechanism and language policy to one attached edge.
+
+    Both graph assembly and raw publication use the same accepted endpoint
+    records. Output shape cannot restore an edge rejected by this owner.
+    """
+    # Drop cross-language phantom edges — the same short names (render, parse,
+    # time, ...) recur across language boundaries, so an unresolved target can
+    # bind to a same-named node in another language. The extraction spec forbids
+    # this for `calls`; it is equally invalid for `imports`/`references` (a
+    # Python `import time` must not bind to a `time.ts`, #1749).
+    # Typed Qt/QML bridges also use `uses` for property access, emissions and
+    # loading. Validate their source mechanism before the generic relation
+    # gate so changing a relation cannot bypass endpoint/source authority.
+    from graphify.qt_qml_projection import allows_qt_qml_edge, is_typed_qt_qml_edge
+    if is_typed_qt_qml_edge(nodes[src], nodes[tgt], attrs) and not allows_qt_qml_edge(
+            nodes[src], nodes[tgt], attrs, source_id=src, target_id=tgt, nodes=nodes,
+            edges=ownership_edges, metaobject_index=metaobject_index):
+        return False
+    _edge_rel = attrs.get("relation")
+    if _edge_rel in ("calls", "imports", "imports_from", "references"):
+        from graphify.qml_projection import allows_qml_script_edge
+        qml_script_edge = allows_qml_script_edge(nodes[src], nodes[tgt], attrs, target_id=tgt)
+        qt_qml_edge = allows_qt_qml_edge(nodes[src], nodes[tgt], attrs,
+                                        source_id=src, target_id=tgt, nodes=nodes,
+                                        edges=ownership_edges, metaobject_index=metaobject_index)
+        src_ext = suffix_for(nodes[src].get("source_file"))
+        tgt_ext = suffix_for(nodes[tgt].get("source_file"))
+        src_fam = _EDGE_LANG_FAMILY.get(src_ext)
+        tgt_fam = _EDGE_LANG_FAMILY.get(tgt_ext)
+        if _edge_rel == "calls":
+            # Unchanged #1547/#1556 behavior: only INFERRED calls, and drop as
+            # soon as either family differs (an unknown ext counts as different).
+            if (
+                attrs.get("confidence") == "INFERRED"
+                and src_ext and tgt_ext and src_fam != tgt_fam
+                and not (qml_script_edge or qt_qml_edge)
+            ):
+                return False
+        else:
+            # imports/references: drop only when BOTH endpoints are known code
+            # languages of different families, so a config->code reference
+            # (unknown ext, e.g. a manifest) is never mistaken for a phantom.
+            # Accepted Liquid asset references cross language families.
+            if (src_fam is not None and tgt_fam is not None and src_fam != tgt_fam
+                    and src_fam != "liquid" and not (qml_script_edge or qt_qml_edge)):
+                return False
+    return True
 
 
 # Synonym mapper for known invalid file_type values that LLM subagents commonly
@@ -948,7 +1017,7 @@ def _repair_extraction_field_types(extraction: dict) -> None:
                 node["source_file"] = ""
                 repaired_fields += 1
         nodes.append(node)
-    if "nodes" in extraction:
+    if "nodes" in extraction and (dropped_nodes or not isinstance(extraction["nodes"], list)):
         extraction["nodes"] = nodes
 
     edges = []
@@ -970,7 +1039,10 @@ def _repair_extraction_field_types(extraction: dict) -> None:
                 edge["source_file"] = ""
                 repaired_fields += 1
         edges.append(edge)
-    if "edges" in extraction:
+    # A healthy caller list belongs to AcceptedLinkFrame until final validation.
+    # Field repairs already updated its records. Only dropped records or a
+    # legacy collection adapter require a replacement container here.
+    if "edges" in extraction and (dropped_edges or not isinstance(extraction["edges"], list)):
         extraction["edges"] = edges
     if dropped_nodes or dropped_edges or repaired_fields:
         print(
@@ -2423,48 +2495,10 @@ def build_from_json(extraction: dict, *, directed: bool = False, root: str | Pat
         return attrs
 
     def _admit_edge(src, tgt, attrs):
-        # Drop cross-language phantom edges — the same short names (render, parse,
-        # time, ...) recur across language boundaries, so an unresolved target can
-        # bind to a same-named node in another language. The extraction spec forbids
-        # this for `calls`; it is equally invalid for `imports`/`references` (a
-        # Python `import time` must not bind to a `time.ts`, #1749).
-        # Typed Qt/QML bridges also use `uses` for property access, emissions and
-        # loading. Validate their source mechanism before the generic relation
-        # gate so changing a relation cannot bypass endpoint/source authority.
-        from graphify.qt_qml_projection import allows_qt_qml_edge, is_typed_qt_qml_edge
-        if is_typed_qt_qml_edge(G.nodes[src], G.nodes[tgt], attrs) and not allows_qt_qml_edge(
-                G.nodes[src], G.nodes[tgt], attrs, source_id=src, target_id=tgt, nodes=G.nodes,
-                edges=qt_ownership_edges, metaobject_index=qt_metaobject_index):
-            return False
-        _edge_rel = attrs.get("relation")
-        if _edge_rel in ("calls", "imports", "imports_from", "references"):
-            from graphify.qml_projection import allows_qml_script_edge
-            qml_script_edge = allows_qml_script_edge(G.nodes[src], G.nodes[tgt], attrs, target_id=tgt)
-            qt_qml_edge = allows_qt_qml_edge(G.nodes[src], G.nodes[tgt], attrs,
-                                            source_id=src, target_id=tgt, nodes=G.nodes,
-                                            edges=qt_ownership_edges, metaobject_index=qt_metaobject_index)
-            src_ext = _sf_ext(G.nodes[src].get("source_file"))
-            tgt_ext = _sf_ext(G.nodes[tgt].get("source_file"))
-            src_fam = _EDGE_LANG_FAMILY.get(src_ext)
-            tgt_fam = _EDGE_LANG_FAMILY.get(tgt_ext)
-            if _edge_rel == "calls":
-                # Unchanged #1547/#1556 behavior: only INFERRED calls, and drop as
-                # soon as either family differs (an unknown ext counts as different).
-                if (
-                    attrs.get("confidence") == "INFERRED"
-                    and src_ext and tgt_ext and src_fam != tgt_fam
-                    and not (qml_script_edge or qt_qml_edge)
-                ):
-                    return False
-            else:
-                # imports/references: drop only when BOTH endpoints are known code
-                # languages of different families, so a config->code reference
-                # (unknown ext, e.g. a manifest) is never mistaken for a phantom.
-                # Accepted Liquid asset references cross language families.
-                if (src_fam is not None and tgt_fam is not None and src_fam != tgt_fam
-                        and src_fam != "liquid" and not (qml_script_edge or qt_qml_edge)):
-                    return False
-        return True
+        return _admit_graph_edge(
+            src, tgt, attrs, nodes=G.nodes, ownership_edges=qt_ownership_edges,
+            metaobject_index=qt_metaobject_index, suffix_for=_sf_ext,
+        )
 
     link_frame.seed_external_targets(G, extraction.get("edges", []), node_set, norm_to_id,
                                      normalize=_normalize_id, mint=_mint_external_stub,

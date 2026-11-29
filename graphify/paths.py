@@ -99,21 +99,35 @@ def _restore_replace_mode(path: "str | Path", original_mode: int) -> None:
 # fastpath and never reads, so nothing is stashed and no eager read is forced.
 from contextvars import ContextVar as _ContextVar
 
-_PREREAD_RAW: "_ContextVar[tuple[str, bytes] | None]" = _ContextVar(
+_PREREAD_RAW: "_ContextVar[tuple[str, bytes, tuple] | None]" = _ContextVar(
     "_PREREAD_RAW", default=None
 )
 
 
-def stash_preread_bytes(path: "str | Path", raw: bytes) -> None:
-    """Record ``raw`` as the just-read raw bytes of ``path`` for this context."""
-    _PREREAD_RAW.set((str(path), raw))
+def _preread_signature(source_stat: os.stat_result) -> tuple:
+    """Bind the handoff to the file identity observed before the hash read."""
+    return (source_stat.st_dev, source_stat.st_ino, source_stat.st_size,
+            source_stat.st_mtime_ns, source_stat.st_ctime_ns)
+
+
+def stash_preread_bytes(path: "str | Path", raw: bytes, *, source_stat: "os.stat_result | None" = None) -> None:
+    """Offer one read with its pre-read file identity; unproved reads are omitted."""
+    _PREREAD_RAW.set(None if source_stat is None else (str(path), raw, _preread_signature(source_stat)))
 
 
 def take_preread_bytes(path: "str | Path") -> "bytes | None":
-    """Return raw bytes stashed for ``path`` in this context, else ``None``."""
+    """Consume one matching, unchanged file snapshot, otherwise require a read."""
     slot = _PREREAD_RAW.get()
+    # Cache saves and unrelated hash calls may outlive their immediate parse.
+    # No successful or rejected handoff may be replayed by a later invocation.
+    _PREREAD_RAW.set(None)
     if slot is not None and slot[0] == str(path):
-        return slot[1]
+        try:
+            current = Path(path).stat()
+        except OSError:
+            return None
+        if _preread_signature(current) == slot[2]:
+            return slot[1]
     return None
 
 

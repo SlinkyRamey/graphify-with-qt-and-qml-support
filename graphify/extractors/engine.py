@@ -8525,6 +8525,10 @@ def _extract_generic(
     parser, parser_error = _get_parser(config.ts_module, config.ts_language_fn)
     if parser_error is not None:
         return {"nodes": [], "edges": [], "error": parser_error}
+    # Keep the parser/error admission explicit before either initial parsing
+    # or a source-preserving preprocessing reparse can use the parser.
+    if parser is None:
+        return {"nodes": [], "edges": [], "error": f"Parser unavailable for {config.ts_module}"}
 
     try:
         source = _read_source_bytes(path) if source_override is None else source_override

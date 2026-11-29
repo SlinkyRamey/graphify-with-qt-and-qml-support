@@ -1546,6 +1546,7 @@ def _reconcile_existing_graph(
         # sources. Semantic-tier nodes (per _is_ast_tier) remain preserved.
         # Nodes explicitly classified as fail-closed preserved (#3695) must
         # not subsequently be removed by this AST ownership pass.
+        from graphify.qt_orphan_cleanup import generic_ast_placeholder
         preserved_nodes = [
             node
             for node in existing.get("nodes", [])
@@ -1683,7 +1684,7 @@ def _reconcile_existing_graph(
             if node["id"] in referenced_ids or node["id"] in retained_import_ids
             or not (
                 _is_external_stub(node)
-                or (not node.get("source_file") and _is_ast_tier(node)
+                or (generic_ast_placeholder(node)
                     and node["id"] in previously_referenced)
             )
         ]

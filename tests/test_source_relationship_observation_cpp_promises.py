@@ -89,7 +89,10 @@ def test_req_qml014_ac03_winner_never_borrows_losing_context_or_cpp_authority(tm
     assert is_source_graph(graph)
     left, right, previous = restricted(graph)
     pair = previous["_src"], previous["_tgt"]
-    plain = {"relation": "references", "confidence": "EXTRACTED", "source_file": "types.cpp", "source_location": "L2"}
+    # Both competitors are source observations. An unstamped semantic copy
+    # cannot replace an AST primary under the upstream evidence precedence.
+    plain = {"relation": "references", "confidence": "EXTRACTED", "source_file": "types.cpp",
+             "source_location": "L2", "_origin": "ast"}
     saved = deepcopy(previous)
     key = next(key for key, edge in graph[left][right].items() if edge is previous)
     graph.remove_edge(left, right, key)
@@ -99,6 +102,23 @@ def test_req_qml014_ac03_winner_never_borrows_losing_context_or_cpp_authority(tm
     current = graph.edges[pair[0], pair[1], key]
     if not reverse:
         assert "metadata" not in current and "context" not in current and "cpp_type_reference_version" not in current
+    assert is_type_reference_unavailable(current)
+    validate_type_reference_graph(graph)
+    assert sum("cpp_type_reference_version" in row for row in observations(current)) == 2
+
+
+def test_req_qml014_ac03_semantic_copy_keeps_ast_primary_and_independent_cpp_promises(tmp_path):
+    """AST precedence retains its primary while a semantic copy stays a separate observation."""
+    graph, _ = project(tmp_path)
+    left, right, previous = restricted(graph)
+    source = deepcopy(previous)
+    add_source_relationship(graph, previous["_src"], previous["_tgt"], {
+        "relation": "references", "confidence": "EXTRACTED", "source_file": "types.cpp",
+        "source_location": "L2",
+    })
+    current = next(row for row in graph[left][right].values() if row is previous)
+    assert current["_origin"] == "ast" and current["metadata"] == source["metadata"]
+    assert current["context"] == source["context"]
     assert is_type_reference_unavailable(current)
     validate_type_reference_graph(graph)
     assert sum("cpp_type_reference_version" in row for row in observations(current)) == 2

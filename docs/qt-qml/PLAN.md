@@ -6068,3 +6068,26 @@ Missing clustered reports regenerate from the accepted full corpus and publish
 through ProductPublication, including actual replacement failure, byte
 retention, recovery and no-change repetition. Supported parser recovery and
 POSIX filename-budget fixtures use their owning stage's compatibility seam.
+
+The first source2c4ad651 hosted native lanes exposed 21 regressions: stale
+preread source snapshots, an overbroad orphan filter, caller-list identity,
+Kotlin package-evidence admission and fixtures for new lexical metadata,
+evidence precedence and partition-cache arguments. Corrected source advances
+AST61/Qt35 and repeats all original assertions. Dedicated tests cover one-use
+freshness, parser-provider rejection, actual parent/preview cache retirement
+and prior-policy rejected-write retention/recovery. Local repair selections
+passed158 C++ cases,166 graph cases,107 JVM/profile cases and158 paired
+epoch/policy cases; these overlap and are not a full-suite total. One adjacent
+Windows symlink fixture cannot execute without symlink privilege; hosted
+Linux/macOS coverage remains required. Normal PR synchronization, followed by
+authorized exact-head merge and actual resulting-commit validation, owns exit.
+
+The full Linux lane also exposed two walked-alias cases where raw finalization
+restored a JavaScript/SQL relationship rejected by ordinary assembly, plus the
+upstream copied-checkout test's incompatible assumption that operational root
+markers never rebase. Preserve REQ-QML-010-AC03 admission at both graph paths,
+and preserve every stable copied product while checking the two required root
+marker updates explicitly. Independent review also reproduced dropped imported
+top-level Kotlin calls in partial scans; preserve callable package admission
+separately from class evidence, with malformed-role controls and cold/warm
+full/partial parity. These findings join the original source's failed evidence.
