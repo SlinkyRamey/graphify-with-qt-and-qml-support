@@ -109,7 +109,32 @@ def test_unchanged_copied_checkout_re_extracts_nothing(
     assert _rebuild_code(copy, incremental=True, acquire_lock=False) is True
 
     assert calls == [], f"nothing changed, but extract() saw {calls}"
-    assert _outputs(copy) == before
+    after = _outputs(copy)
+    # A portable content baseline avoids parsing. Its operational root markers
+    # must identify this checkout before a later marker-based update can run.
+    # Every graph, report, manifest and analysis product stays byte/mtime exact.
+    operational = {".graphify_root", ".graphify_build_state.json"}
+    assert {name: value for name, value in after.items() if name not in operational} == {
+        name: value for name, value in before.items() if name not in operational}
+    assert set(after) == set(before)
+    assert after[".graphify_root"][0].decode("utf-8") == str(copy.resolve())
+    old_state = json.loads(before[".graphify_build_state.json"][0])
+    current_state = json.loads(after[".graphify_build_state.json"][0])
+    assert current_state["scan_root"] == str(copy.resolve())
+    assert current_state["scan_digest"] != old_state["scan_digest"]
+    assert current_state["full_clean"] is False
+    rebased = {"scan_root", "scan_digest", "full_clean"}
+    assert {key: value for key, value in current_state.items() if key not in rebased} == {
+        key: value for key, value in old_state.items() if key not in rebased}
+    # A repeat retains all accepted products and operational marker content.
+    # The optional successful-build stamp may refresh its own write time.
+    assert _rebuild_code(copy, incremental=True, acquire_lock=False) is True
+    assert calls == []
+    repeated = _outputs(copy)
+    stamp = ".graphify_build_state.json"
+    assert {name: value for name, value in repeated.items() if name != stamp} == {
+        name: value for name, value in after.items() if name != stamp}
+    assert repeated[stamp][0] == after[stamp][0]
 
 
 def test_only_changed_files_are_re_extracted(

@@ -983,6 +983,35 @@ INC-QML-136 implements the 0.9.109 composition boundaries. AST 47 retires
 both distinct schema-46 producers; Qt policy 34 covers the mechanism changes
 from INC-QML-135. Hosted verification applies to the reviewed integration SHA.
 
+INC-QML-137 integrates upstream 0.9.123 with the Qt/QML fork. The Python
+installation contract follows upstream's `>=3.11.5,<3.15` range. The hosted
+four-version matrix exercises Python 3.11, 3.12, 3.13 and 3.14 across the
+existing Linux source and Linux/Windows/macOS wheel profiles. AST 61 retires
+the fork's schema 47, upstream schema 59 and the integration preview's schema
+60 at unchanged source bytes. Qt policy 35 refreshes previously accepted
+native cohorts, including policy 34, after the source-read correction.
+Graph replacement, typed evidence, diagnostic and recovery criteria retain
+their existing stable identities and require current-source verification.
+Under REQ-CORE-006-AC02, a generic undirected graph without source direction
+witnesses provides incident affected traversal from either endpoint. Typed
+source evidence and explicit direction markers retain their existing one-way
+dependency meaning. Under REQ-CORE-006-AC04, partition-cache identity retains
+parallel-edge multiplicity so moving repeated source relationships forces a
+new partition even when the node and edge counts stay equal.
+Under REQ-CORE-006-AC04, hash-to-parser preread bytes are consumed once and
+accepted only while their pre-read file identity still matches. A changed,
+missing or different source requires its ordinary read and failure behavior.
+Under REQ-QML-018-AC04 and REQ-QML-011-AC04, rejected graph replacement retains
+the caller's healthy collection identity and external AST-provenance endpoints.
+REQ-CORE-005-AC01/AC02 require the later Kotlin import pass to retain the shared
+JVM resolver's bounded, producer-owned package evidence admission.
+REQ-CORE-005-AC01 also retains genuine imported top-level Kotlin callables
+from unchanged provider context, without lending class authority to malformed
+package records. REQ-QML-010-AC03 applies the same cross-language admission
+policy before raw relationship restoration as during ordinary assembly.
+REQ-QML-018-AC04 retains stable graph/report bytes and modification times on
+an unchanged copied checkout while rebasing only its operational root markers.
+
 ## Current-upstream integration profile
 
 INC-QML-49 retains existing externally observable requirements while integrating

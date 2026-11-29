@@ -4,7 +4,7 @@ A verbatim interpolated string whose text ends with an interpolation hole, an
 escaped quote and then the terminator is valid C# -- ``dotnet build`` accepts it
 -- but tree-sitter-c-sharp 0.23.5 rejects it. The file is then only partially
 extracted and every member declared after that line is silently missing from the
-graph. 0.23.5 is the newest release, so there is no grammar bump to take.
+graph. Newer grammar releases can accept the same source without recovery.
 
 The fix neutralizes only the trailing escape, with two spaces. It must be
 byte-length preserving: line and column numbers are reported straight from the
@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+
+import pytest
 
 from graphify.extract import (
     _csharp_broken_escape_offsets,
@@ -42,6 +44,32 @@ def _extract(tmp_path, files: dict[str, str]) -> dict:
         return extract([Path(n) for n in files], cache_root=tmp_path / ".cache")
     finally:
         os.chdir(old)
+
+
+def _recovery_mask(source: bytes, monkeypatch) -> bytes | None:
+    """Exercise legacy-parser recovery even when the installed parser accepts it.
+
+    Only the original source's rejection result is isolated. The real production
+    normalizer owns candidate discovery and mutation, and the real parser still
+    validates the transformed bytes before the normalizer may return them.
+    """
+    import tree_sitter
+    from types import SimpleNamespace
+
+    real_parser = tree_sitter.Parser
+
+    class RejectOriginalParser:
+        def __init__(self, language):
+            self.parser = real_parser(language)
+
+        def parse(self, candidate):
+            if candidate == source:
+                return SimpleNamespace(root_node=SimpleNamespace(has_error=True))
+            return self.parser.parse(candidate)
+
+    with monkeypatch.context() as context:
+        context.setattr(tree_sitter, "Parser", RejectOriginalParser)
+        return _normalize_csharp_verbatim_interpolation(source)
 
 
 def test_members_after_the_offending_literal_are_still_extracted(tmp_path):
@@ -93,14 +121,14 @@ def test_source_locations_are_not_shifted(tmp_path):
         assert seen[name] == line, f"{name} reported L{seen[name]}, really on line {line}"
 
 
-def test_mask_is_byte_length_preserving(tmp_path):
+def test_mask_is_byte_length_preserving(tmp_path, monkeypatch):
     """Only the two quote bytes change; length, newlines and every other byte hold."""
     src = _cs_class([
         "    public string Offender(string e) { " + OFFENDER + " return s; }",
         "    public void AfterOne() { }",
     ]).encode("utf-8")
 
-    masked = _normalize_csharp_verbatim_interpolation(src)
+    masked = _recovery_mask(src, monkeypatch)
     assert masked is not None, "the mask should apply to a file the grammar rejects"
     assert len(masked) == len(src)
     assert masked.count(b"\n") == src.count(b"\n")
@@ -112,7 +140,7 @@ def test_mask_is_byte_length_preserving(tmp_path):
     assert masked[changed[0]:changed[0] + 2] == b"  "
 
 
-def test_multiline_literal_keeps_its_line_breaks(tmp_path):
+def test_multiline_literal_keeps_its_line_breaks(tmp_path, monkeypatch):
     """A verbatim string may span lines; the mask must not consume a newline."""
     src = _cs_class([
         '    public string Offender(string e) { var s = $@"one',
@@ -120,7 +148,7 @@ def test_multiline_literal_keeps_its_line_breaks(tmp_path):
         "    public void AfterOne() { }",
     ]).encode("utf-8")
 
-    masked = _normalize_csharp_verbatim_interpolation(src)
+    masked = _recovery_mask(src, monkeypatch)
     assert masked is not None
     assert len(masked) == len(src)
     assert masked.count(b"\n") == src.count(b"\n")
@@ -149,7 +177,7 @@ def test_literal_spelling_inside_a_comment_is_not_treated_as_code(tmp_path):
     assert _normalize_csharp_verbatim_interpolation(src) is None
 
 
-def test_two_offending_literals_in_one_file(tmp_path):
+def test_two_offending_literals_in_one_file(tmp_path, monkeypatch):
     """The reporter's file carried the construct twice; one pass must clear both."""
     src = _cs_class([
         "    public string First(string e) { " + OFFENDER + " return s; }",
@@ -158,7 +186,7 @@ def test_two_offending_literals_in_one_file(tmp_path):
         "    public void Last() { }",
     ])
     raw = src.encode("utf-8")
-    masked = _normalize_csharp_verbatim_interpolation(raw)
+    masked = _recovery_mask(raw, monkeypatch)
     assert masked is not None
     assert len(masked) == len(raw)
     changed = [i for i in range(len(raw)) if raw[i] != masked[i]]
@@ -168,6 +196,34 @@ def test_two_offending_literals_in_one_file(tmp_path):
     labels = {str(n.get("label", "")).lstrip(".") for n in result["nodes"]}
     for member in ("First()", "Between()", "Second()", "Last()"):
         assert member in labels, f"{member} missing from {sorted(labels)}"
+
+
+@pytest.mark.parametrize("body", [
+    ["    public string Offender(string e) { " + OFFENDER + " return s; }"],
+    ['    public string Offender(string e) { var s = $@"one',
+     'two {e}"""; return s; }'],
+    ["    public string First(string e) { " + OFFENDER + " return s; }",
+     "    public string Second(string e) { " + OFFENDER + " return s; }"],
+])
+def test_installed_grammar_controls_whether_recovery_is_needed(tmp_path, body):
+    """Both supported parser behaviors preserve real extraction after the literal."""
+    import tree_sitter_c_sharp
+    from tree_sitter import Language, Parser
+
+    source = _cs_class(body + ["    public void AfterOne() { }"]).encode()
+    parser = Parser(Language(tree_sitter_c_sharp.language()))
+    original_has_error = parser.parse(source).root_node.has_error
+    masked = _normalize_csharp_verbatim_interpolation(source)
+    if original_has_error:
+        assert masked is not None and not parser.parse(masked).root_node.has_error
+        assert len(masked) == len(source) and masked.count(b"\n") == source.count(b"\n")
+    else:
+        assert masked is None
+        assert not parser.parse(source).root_node.has_error
+    result = _extract(tmp_path, {"Config.cs": source.decode()})
+    after, = [node for node in result["nodes"] if node["label"] == ".AfterOne()"]
+    expected_line = next(i for i, line in enumerate(source.decode().splitlines(), 1) if " AfterOne(" in line)
+    assert after["source_location"] == f"L{expected_line}"
 
 
 def test_long_prefix_run_does_not_blow_up(tmp_path):

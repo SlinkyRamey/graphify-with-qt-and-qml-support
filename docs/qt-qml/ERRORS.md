@@ -1041,3 +1041,13 @@ source on the next update. No header discovery or compilation is invoked.
 The `Q_PROPERTY` bindable accessor and QML bound-context paths keep their
 existing source/result diagnostics for unproved targets. Only accepted source
 evidence authorizes an additional edge. No new write boundary is introduced.
+
+### Upstream composition — INC-QML-137
+
+An unreadable or incompatible partition sidecar falls back to recomputation.
+The v2 fingerprint prevents parallel relationships from cancelling out of the
+topology key. It adds no warning during a valid refresh. Existing source
+diagnostics, typed transport rejection and accepted graph retention keep their
+owners and codes. A failed missing-report replacement rejects the publication
+cohort, restores prior products and allows a later retry through the same
+ProductPublication path.

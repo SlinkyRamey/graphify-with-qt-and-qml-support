@@ -6033,3 +6033,61 @@ During composition, the former normalized-member veto blocked an incoming
 regression for a distinct `Run`/`_Run` pair. The corrected source gate rejects
 shared carriers while permitting exact, separately allocated declaration/body
 pairs through the existing signature and include witnesses.
+
+### INC-QML-137 — Integrate Graphify 0.9.123 and merge into fork v8
+
+Base is fork `3bd94b47eddb3ad570e0c4a358d2d1eb37b2473d`, the completed PR13
+merge. Integrate the 309 upstream commits ending at
+`5d962d2da8a9d8f50d632aaa8686d63dcf2450ff` in the canonical workspace.
+The owner authorized the fork merge after validation in the 29 November
+request. One focused fork-default PR owns its normal validation event.
+
+| Boundary | Acceptance and intended evidence |
+| --- | --- |
+| Native/generic extraction | REQ-CORE-006-AC01 and REQ-QML-022-AC02/AC06 retain original source, precise owners, distinct declarations and unchanged-context resolution alongside new upstream extractors. |
+| Graph/consumer composition | REQ-CORE-006-AC02/AC03 and REQ-QML-014-AC04 retain typed preflight, logical direction, parallel source observations and last valid publication through new graph optimizations. |
+| Cache and update | REQ-CORE-006-AC04, REQ-QML-018-AC02 and REQ-QML-011-AC04 retire both parents and prove refresh, rejection, retry and repeat without stale context. |
+| Supported installations | REQ-QML-001-AC01/AC03 and REQ-CORE-004 preserve four supported Python versions and all three native wheel platforms under the new upstream Python floor. Fresh installed core/QML profiles and authoritative generated validators retain separate receipts. |
+| Delivery | Verify current source/base/tested checkout before the authorized merge, then require automatic validation for the actual resulting v8 commit and compare its ancestry with the fresh upstream tip. |
+
+The prior exact-base optional-wheel run executed and failed three C# recovery
+tests because its supported parser accepted the fixture. Correct the test
+profile to exercise real accepted input and deterministic rejection recovery,
+including the byte-length and newline contracts. Preserve the failed evidence.
+Pre-merge, post-merge and local results identify their own tested revisions.
+
+Composition findings refine the acceptance above. An unmarked generic
+undirected graph has incident dependency reachability from either endpoint;
+the historical raw-iteration-order assertion is corrected to match the
+upstream contract. Explicit source directions and corrupt-marker rejection
+keep their stronger controls. A new partition-cache regression proves that
+moving two parallel facts changes the topology fingerprint and recomputes the
+actual partition. The multiplicity-preserving v2 fingerprint retires v1.
+
+Missing clustered reports regenerate from the accepted full corpus and publish
+through ProductPublication, including actual replacement failure, byte
+retention, recovery and no-change repetition. Supported parser recovery and
+POSIX filename-budget fixtures use their owning stage's compatibility seam.
+
+The first source2c4ad651 hosted native lanes exposed 21 regressions: stale
+preread source snapshots, an overbroad orphan filter, caller-list identity,
+Kotlin package-evidence admission and fixtures for new lexical metadata,
+evidence precedence and partition-cache arguments. Corrected source advances
+AST61/Qt35 and repeats all original assertions. Dedicated tests cover one-use
+freshness, parser-provider rejection, actual parent/preview cache retirement
+and prior-policy rejected-write retention/recovery. Local repair selections
+passed158 C++ cases,166 graph cases,107 JVM/profile cases and158 paired
+epoch/policy cases; these overlap and are not a full-suite total. One adjacent
+Windows symlink fixture cannot execute without symlink privilege; hosted
+Linux/macOS coverage remains required. Normal PR synchronization, followed by
+authorized exact-head merge and actual resulting-commit validation, owns exit.
+
+The full Linux lane also exposed two walked-alias cases where raw finalization
+restored a JavaScript/SQL relationship rejected by ordinary assembly, plus the
+upstream copied-checkout test's incompatible assumption that operational root
+markers never rebase. Preserve REQ-QML-010-AC03 admission at both graph paths,
+and preserve every stable copied product while checking the two required root
+marker updates explicitly. Independent review also reproduced dropped imported
+top-level Kotlin calls in partial scans; preserve callable package admission
+separately from class evidence, with malformed-role controls and cold/warm
+full/partial parity. These findings join the original source's failed evidence.

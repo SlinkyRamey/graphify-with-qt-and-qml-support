@@ -22,7 +22,10 @@ def test_advertised_twelve_lanes_equal_actual_wheel_workflow():
     interpreters = ast.literal_eval("[" + python_values.group(1) + "]")
     actual = set(product(operating_systems, interpreters))
     document = (ROOT / "docs/qt-qml/PLATFORM_MATRIX.md").read_text(encoding="utf-8")
-    declared = set(re.findall(r"^\| ((?:ubuntu|windows|macos)-latest) \| (3\.\d+) \|", document, re.MULTILINE))
+    # Historical receipts retain their original interpreter versions. The
+    # current table alone advertises the lanes owned by today's workflow.
+    current = document.split("## Current declared lanes\n", 1)[1].split("## Historical lanes", 1)[0]
+    declared = set(re.findall(r"^\| ((?:ubuntu|windows|macos)-latest) \| (3\.\d+) \|", current, re.MULTILINE))
     assert len(actual) == len(declared) == 12
     assert declared == actual
 

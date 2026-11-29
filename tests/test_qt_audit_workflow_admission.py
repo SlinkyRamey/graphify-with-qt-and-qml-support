@@ -24,6 +24,6 @@ def test_qt_audit_stack_base_receives_normal_pull_request_validation(name):
     if name == "qml-wheel.yml":
         matrix = workflow["jobs"]["qml-wheel"]["strategy"]["matrix"]
         assert matrix["os"] == ["ubuntu-latest", "windows-latest", "macos-latest"]
-        assert matrix["python"] == ["3.10", "3.12", "3.13", "3.14"]
+        assert matrix["python"] == ["3.11", "3.12", "3.13", "3.14"]
     else:
         assert {"skillgen-check", "test", "windows-compatibility", "pi-guard", "security-scan"} == set(workflow["jobs"])

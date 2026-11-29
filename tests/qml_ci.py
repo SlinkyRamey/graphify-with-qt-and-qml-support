@@ -20,6 +20,11 @@ _UPSTREAM_NATIVE_TESTS = frozenset({
     "test_rust_macro_argument_calls.py", "test_rust_scoped_call_resolution.py",
     "test_go_method_value_indirect_calls.py", "test_go_package_var_type_refs.py",
     "test_cache_windows_case_4925.py",
+    # Native regression lanes retain source-read freshness, callable contexts
+    # and parser admission alongside multiplicity in the partition sidecar.
+    "test_upstream123_partition_cache.py",
+    "test_upstream123_preread_contract.py", "test_upstream123_parser_admission.py",
+    "test_upstream123_kotlin_callable_context.py",
 })
 
 

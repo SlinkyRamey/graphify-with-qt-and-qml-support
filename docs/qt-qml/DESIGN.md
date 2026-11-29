@@ -3777,3 +3777,68 @@ manifest retains their pending status.
 | Other parsers / `dart.py`, `go.py` | 651, 1045 | 670, 1070 | Language-local name and type extraction |
 | Semantic backend / `llm.py` | 4111 | 4150 | Fragment validation and queued-chunk lifecycle |
 | Chunking regression / `test_chunking.py` | 1079 | 1100 | Existing provider-independent chunk contracts |
+
+### INC-QML-137 — Source and persistence boundaries
+
+The 0.9.123 merge keeps original C++ bytes alongside normalized parse views.
+Each new type-reference branch appends its source context at the same time as
+its reference, including standard-library template arguments. Existing class,
+constructor, member and conditional ownership determine the accepted IDs.
+
+Typed graph preflight precedes generic malformed-field repair. Source graph
+export and consumers retain logical direction and parallel observations while
+adopting upstream traversal, ranking, loading and cache optimizations. Generic
+unmarked undirected edges carry incident affected reachability. Explicit markers
+and source-typed facts retain their prior directional restrictions.
+
+Partition-cache v2 sums per-fact hashes modulo2**256, including multiplicity.
+Typed endpoint representations distinguish numeric from textual IDs. Stable
+serialized fields avoid delimiter ambiguity and insertion order does not alter
+the key. v1 sidecars miss and recompute through the existing partition owner.
+
+The missing-report watcher path re-extracts the accepted corpus before deriving
+a replacement report. ProductPublication owns the staged replacement, rollback,
+retry and no-change behavior. It preserves existing graph bytes when the graph
+is unchanged. Semantic chunk entries use the upstream shard locator, including
+legacy flat reads, independently of AST61 replacement and Qt policy35.
+
+The first hosted integration exposed a hash-read handoff that outlived its
+source snapshot. `file_hash` now passes its pre-read stat identity to the
+context-local handoff. The parser consumes the slot once and compares device,
+inode, size and nanosecond modification/change times before reuse. An absent,
+different or changed source falls back to the ordinary read; read errors remain
+visible. AST61 and Qt35 retire affected accepted facts without changing semantic
+cache ownership. Prior47/59 and preview60 entries remain misses.
+
+Graph field repair keeps healthy list objects until accepted-frame validation
+finishes; dropped records and legacy collection adapters still require a new
+list. The watcher and orphan cleanup share the exact generic AST-placeholder
+predicate, preserving explicit external roles, source evidence, metadata and
+callable markers. The later Kotlin import pass admits type declarations only
+with valid bounded producer-owned package evidence, matching the preceding
+JVM resolver. A distinct admission path preserves genuine top-level callable
+imports from their validated producer namespace, without using an absent class
+package marker as callable authority. Cold and incremental same-name packages
+must resolve to the same imported provider without rereading retained sources.
+These corrections retain existing rejection assertions.
+
+Ordinary assembly and raw endpoint finalization call one language/mechanism
+admission owner with their accepted node and complete Qt ownership snapshots.
+This retains Qt/script/Liquid exceptions and cannot restore an unsupported
+relationship merely because its endpoints exist (REQ-QML-010-AC03). A copied
+unchanged checkout retains its graph, report, manifest and analysis bytes plus
+modification times while rebasing only operational root/build-state markers.
+The relocated project performs no extraction. A repeat retains every accepted
+product's bytes/mtime and both marker contents; the optional successful-build
+stamp may refresh its own filesystem write time under its existing owner.
+
+The native newline oracle validates incoming lexical `type_path` independently
+and rejects its corruption. Winner-isolation fixtures distinguish equally
+ranked AST observations from semantic copies under upstream AST precedence.
+The label-publication fault fixture accepts the new partition cache keyword,
+so it reaches the real pending-delete/replacement rollback boundary again.
+
+The inherited source and test size exceptions are measured in the
+[INC-QML-137 code reference](CODE_REFERENCE.md#inc-qml-137-source-size-review).
+They preserve upstream responsibility and migration sequencing. Future growth
+requires renewed review under those owners.

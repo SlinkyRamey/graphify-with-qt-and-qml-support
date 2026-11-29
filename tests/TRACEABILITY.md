@@ -6260,3 +6260,65 @@ runtime bindings and undiscovered Qt APIs retain independent acceptance.
 Local evidence uses the frozen all-extras development profile on Windows.
 The ordinary PR workflow supplies separate platform and installed-wheel
 evidence for the synthetic merge revision.
+
+## INC-QML-137 — Graphify 0.9.123 integration
+
+| Acceptance | Regression and verification assignment |
+| --- | --- |
+| REQ-CORE-006-AC01 / REQ-QML-022-AC02/AC06 | `tests/test_extract.py`, `tests/test_cpp_std_stubs.py`, existing C++ source-view/member/constructor regressions, and `tests/test_csharp_verbatim_interpolation.py`. The integration preserves aligned standard-library reference contexts. Recovery unit cases keep byte/newline assertions, and real source extraction executes with both C#0.23.5 and0.24.0. |
+| REQ-CORE-006-AC02 / REQ-QML-014-AC04 | `tests/test_affected_undirected_incident.py`, `tests/test_qt_affected_direction.py::test_legacy_edges_without_direction_use_declared_graph_traversal`, and `tests/test_upstream_qt_graph_boundaries.py::test_req_qml022_ac06_source_transport_rejects_before_field_repair`. Plain undirected incidence and explicit/corrupt typed directions have independent controls. |
+| REQ-CORE-006-AC04 | `tests/test_upstream123_partition_cache.py::test_req_core006_ac04_parallel_cache_recomputes_when_same_size_graph_changes`, `::test_req_core006_ac04_partition_fingerprint_is_order_independent`, and `::test_req_core006_ac04_partition_cache_version_rejects_stale_fingerprints`. The old XOR key reproduced stale partition reuse before the v2 fix. The repaired test uses the real partition and on-disk sidecar. |
+| REQ-QML-018-AC06 | `tests/test_upstream_qt_graph_boundaries.py::test_req_qml018_ac06_missing_qml_report_restoration_rolls_back_then_recovers` executes full and incremental replacement failure, exact prior-byte retention, repaired retry and stable repeat. |
+| REQ-QML-018-AC02 / REQ-QML-011-AC04 | `tests/test_qt_upstream123_cache_contract.py` exercises actual parent47/59 and preview60 epoch retirement and retained flat/sharded semantic entries. Existing native-upgrade/fault selectors target AST61. `tests/test_qt_analysis_state.py` and `tests/test_qt_cmake_rc_updates.py` exercise actual prior34 to current35 refresh, rejected-write retention, repair and repeat. |
+| REQ-QML-001-AC01/AC03 / REQ-CORE-004 | `tests/test_qml_wheel_artifact.py`, `tests/test_qml_ci_profiles.py` and `tests/test_qml_platform_matrix.py` assert wheel Python metadata, retained clean core/QML boundary and twelve declared lanes. All five generated validators and plugin generation run from authoritative inputs. |
+
+Local composed evidence is Windows Python3.12.14 in the frozen all-extras
+development environment. The initial 887-case root selection recorded two
+failures and four platform skips. Targeted corrections passed117cases with no
+skips. Source/native engine checks passed388cases with four explicit skips and
+one inherited expected failure. Cache/profile checks passed106cases. Those
+overlapping selections establish their named boundaries and retain their own
+logs. Hosted PR and exact resulting-commit acceptance require separate receipts.
+
+The first hosted source2c4ad651 reproduced21 failures in the native QML profile.
+The correction retains their original rejection, byte and recovery assertions.
+
+| Acceptance | Corrective production-boundary evidence |
+| --- | --- |
+| REQ-CORE-006-AC04 | `tests/test_upstream123_preread_contract.py` proves unchanged one-use reuse, resized/same-size edits, mutation during the hash read, missing/unproved/different source and thread isolation through real hash/read/extract entry points. `tests/test_upstream123_parser_admission.py` preserves parser-provider rejection before source access. |
+| REQ-QML-011-AC04 | `tests/test_cpp_forward_declarations.py::test_persisted_graph_rechecks_the_group_when_a_source_or_proof_changes`, `tests/test_cpp_alias_member_resolution.py::test_line_endings_preserve_lookup_facts_and_resolution`, and `tests/test_qt_cpp_file_role_updates.py::test_req_qml011_ac04_cpp_import_cleanup_requires_exact_prior_source_proof` retain current bytes and protected external roles through manual/watch updates. |
+| REQ-QML-018-AC04 | `tests/test_source_relationship_projection_adoption.py::test_req_qml018_ac04_final_validation_failure_precedes_frame_adoption` retains caller containers after failed validation for equal-copy and same-list aliases. The full graph correction selection passed166cases without skips. |
+| REQ-QML-014-AC03/AC04 | `tests/test_source_relationship_observation_cpp_promises.py::test_req_qml014_ac03_winner_never_borrows_losing_context_or_cpp_authority` and `::test_req_qml014_ac03_semantic_copy_keeps_ast_primary_and_independent_cpp_promises` preserve independent observations under explicit upstream AST ranking. `tests/test_qt_native_cpp_newline_cli.py` now validates `type_path` and rejects an altered owner path alongside all original byte/span checks. |
+| REQ-CORE-005-AC01/AC02 | `tests/test_upstream_100_extraction.py::test_req_core005_ac01_ac02_jvm_changed_caller_retains_written_package_with_accepted_context` retains six original malformed-context no-binding assertions through the later Kotlin resolver. Kotlin/JVM/nested/workflow controls passed107cases. |
+| REQ-QML-018-AC06 | `tests/test_upstream_qt_labels_publication.py::test_req_qml018_ac06_pending_label_promotion_rolls_back_with_watcher_products` supplies the current partition-call signature and reaches real pending deletion plus replacement failure, preserving the original durable retention assertions. |
+
+Repair evidence is Windows Python3.12.14, frozen all-extras, with separate
+before/after JUnit and source hashes. The C++ selection passed158cases and the
+paired AST61/Qt35 suite passed158cases. Another74 adjacent cases passed; one
+unrelated detect fixture failed before product execution because Windows
+symlink privilege is unavailable. It is retained as a platform limitation,
+not a pass. New source and resulting-commit hosted proof remain independent.
+
+Additional full-Linux and independent-review corrections have their own failing
+reproductions. `tests/test_filename_cohorts.py::test_req_qml003_ac02_walked_alias_keeps_same_stem_file_and_symbol_distinct`
+covers both alias-only and alias/physical owners through real discovery and
+updates. REQ-QML-010-AC03 rejects the same unsupported cross-language edge in
+ordinary assembly and raw finalization. `tests/test_update_incremental.py::test_unchanged_copied_checkout_re_extracts_nothing`
+keeps zero extraction and exact stable product bytes/mtimes while separately
+checking root-marker rebasing. The new
+`tests/test_upstream123_kotlin_callable_context.py` reproduces four dropped
+imports/calls before correction, then checks cold/warm caller-only extraction,
+reversed retained context and four malformed-role/package controls. Together
+with the original JVM rejection and publication controls,63cases passed.
+`tests/test_qml_ci_profiles.py::test_req_qml022_ac06_native_profile_collects_shared_cpp_csharp_ownership`
+ensures all four new upstream123 regression modules reach native wheel lanes;
+the profile and new read/parser/cache controls passed24cases locally.
+
+The three extra Linux failures reproduced locally before the correction and
+passed afterwards. `tests/test_qt_raw_edge_admission.py` adds six direct
+ordinary/raw policy comparisons and a missing-ID/numeric-ID legacy control.
+Assembly/raw/source controls passed388cases and accepted/rejected Qt/script
+bridges passed185cases, with no skips. Static analysis uses the explicit frozen
+development interpreter:808 inherited errors and zero warnings remain, two
+fewer errors than the first integration source. Wrong-interpreter results are
+retained separately and do not describe that supported development profile.

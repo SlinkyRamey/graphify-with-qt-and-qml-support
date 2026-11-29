@@ -154,9 +154,15 @@ def merge_evidence(existing, incoming, *, rank, fold, evidence_keys):
     old_rank, new_rank = rank.get(existing.get("confidence"), 0), rank.get(incoming.get("confidence"), 0)
     keep = old_rank > new_rank
     if old_rank == new_rank:
-        keep |= bool(existing.get("source_location") and not incoming.get("source_location"))
-        old_score, new_score = existing.get("confidence_score"), incoming.get("confidence_score")
-        keep |= old_score is not None and new_score is not None and old_score > new_score
+        # An accepted AST edge owns its source when a semantic copy ties it.
+        # Otherwise the next document-only update could erase the code fact.
+        old_ast, new_ast = existing.get("_origin") == "ast", incoming.get("_origin") == "ast"
+        if old_ast != new_ast:
+            keep = old_ast
+        else:
+            keep |= bool(existing.get("source_location") and not incoming.get("source_location"))
+            old_score, new_score = existing.get("confidence_score"), incoming.get("confidence_score")
+            keep |= old_score is not None and new_score is not None and old_score > new_score
     if keep:
         fold(existing, incoming)
         return False

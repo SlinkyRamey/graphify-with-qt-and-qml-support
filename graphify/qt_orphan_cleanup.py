@@ -10,6 +10,14 @@ from graphify.build import _is_external_stub
 from graphify.graph_direction import logical_endpoints
 
 
+def generic_ast_placeholder(node: dict) -> bool:
+    """Recognize source-free generic AST references, preserving authored roles."""
+    return (node.get("_origin") == "ast" and node.get("file_type") == "code"
+            and not node.get("type") and not node.get("external")
+            and not node.get("source_file") and not node.get("source_location")
+            and not node.get("metadata") and not any(key.startswith("_callable") for key in node))
+
+
 def fresh_import_targets(fresh: dict, prior_nodes: list) -> set[str]:
     """Read only actual fresh producer owners/edges, with old placeholder roles.
 
@@ -90,8 +98,7 @@ def prune_stale_ast_orphans(result: dict, *, fresh_ids: set[str], complete_refre
             referenced.update(value for value in members if isinstance(value, str))
 
     def stale(node):
-        generic_ast = (node.get("_origin") == "ast" and node.get("file_type") == "code"
-                       and not node.get("type") and not node.get("external"))
+        generic_ast = generic_ast_placeholder(node)
         # Reuse D30's exact minted/legacy convention, including its bounded
         # presentation fields, rather than interpreting external roles again.
         # Prior source-owned AST import identity remains additional authority.

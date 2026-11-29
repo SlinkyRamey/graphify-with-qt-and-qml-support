@@ -15,6 +15,7 @@ import sys
 import zipfile
 
 from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 import pytest
 
 from tests.qml_test_helpers import WHEEL_PROBE, by_kind, write_qml
@@ -43,6 +44,12 @@ def test_qml001_ac01_built_wheel_contains_adapter_and_optional_extra_metadata(wh
         metadata_name = next(name for name in names if name.endswith(".dist-info/METADATA"))
         metadata = Parser().parsestr(archive.read(metadata_name).decode("utf-8"))
     assert "qml" in metadata.get_all("Provides-Extra", [])
+    # The built artifact, rather than the source interpreter, owns install
+    # admission. Retain upstream's patch-level floor and upper major boundary.
+    supported = SpecifierSet(metadata["Requires-Python"])
+    assert supported == SpecifierSet(">=3.11.5,<3.15")
+    assert all(version in supported for version in ("3.11.5", "3.12", "3.13", "3.14"))
+    assert all(version not in supported for version in ("3.10.99", "3.11.4", "3.15"))
     requirements = [Requirement(value) for value in metadata.get_all("Requires-Dist", [])]
     grammar = [requirement for requirement in requirements if requirement.name == "tree-sitter-language-pack"]
     assert any(requirement.marker is not None and requirement.marker.evaluate({"extra": "qml"}) and str(requirement.specifier) == "==0.11.0" for requirement in grammar)

@@ -9,6 +9,8 @@ import unicodedata
 import networkx as nx
 
 from graphify.graph_direction import logical_endpoints
+from graphify.build import edge_lines
+from graphify.source_relationships import is_source_graph
 
 
 DEFAULT_AFFECTED_RELATIONS = (
@@ -57,6 +59,8 @@ class AffectedHit:
     # existing constructors/tests working; None falls back to the node's def line.
     via_file: "str | None" = None
     via_location: "str | None" = None
+    # Every line of the traversed edge in via_file (source_location + also_seen).
+    via_lines: "tuple[int, ...]" = ()
 
 
 def _node_label(graph: nx.Graph, node_id: str) -> str:
@@ -302,16 +306,83 @@ def _overridden_members(graph: nx.DiGraph, node: str, cache: dict[str, list[str]
     found: list[str] = []
     for owner in owners:
         for base in _supertypes(graph, owner, cache):
-            for _s, member, data in graph.out_edges(base, data=True):
-                pair = logical_endpoints(_s, member, data, directed=graph.is_directed())
+            same_name = []
+            for source, target, data in graph.out_edges(base, data=True):
+                pair = logical_endpoints(source, target, data, directed=graph.is_directed())
                 if pair is None or pair[0] != base:
                     continue
-                _s, member = pair
-                member = str(member)
+                member = str(pair[1])
                 if (str(data.get("relation", "")) == "method" and member != node
                         and graph.nodes[member].get("label") == label):
-                    found.append(member)
+                    same_name.append(member)
+            found.extend(_overload_compatible(graph, node, same_name))
     return found
+
+
+_JAVA_PRIMITIVES = frozenset(
+    {"boolean", "byte", "char", "short", "int", "long", "float", "double"}
+)
+
+
+def _java_params(signature: object) -> list[str] | None:
+    """A recorded erased signature as its parameter list, ``T...`` as ``T[]``
+    (a variadic parameter is an array one, so it overrides ``T[]``)."""
+    if not isinstance(signature, str):
+        return None
+    return [p.replace("...", "[]") for p in signature.split(",")] if signature else []
+
+
+def _may_be_same_param(mine: str, theirs: str) -> bool:
+    """False only when two erased parameter types can never be one type: a
+    primitive differs from anything else, or two arrays differ in a primitive
+    element. Two different reference types may still match (a type variable
+    erases to its bound, `save(T)` overridden by `save(String)`)."""
+    if mine == theirs:
+        return True
+    if mine in _JAVA_PRIMITIVES or theirs in _JAVA_PRIMITIVES:
+        return False
+    if mine.endswith("[]") and theirs.endswith("[]"):
+        a, b = mine[:-2], theirs[:-2]
+        if a in _JAVA_PRIMITIVES or b in _JAVA_PRIMITIVES:
+            return a == b
+    return True
+
+
+def _overload_compatible(graph: nx.DiGraph, node: str, members: list[str]) -> list[str]:
+    """The ``members`` of one supertype that ``node`` can override (#5251).
+
+    Overloads of a name are separate nodes with one label, so the label alone
+    would tie ``run(int)`` to a supertype's ``run()``. An override has the same
+    declared parameter count (a ``T...`` parameter counts as one, like ``T[]``)
+    and parameter types that can be the same: a primitive never matches another
+    type, but two reference types may (a generic supertype's ``save(T)`` is
+    overridden by ``save(String)``), so those stay. A node without a recorded
+    arity (other languages) keeps the label-only match.
+    """
+    meta = graph.nodes[node].get("metadata") or {}
+    arity = meta.get("arity")
+    if not isinstance(arity, int):
+        return members
+    # The type comparison is Java's: C# generics take primitive type arguments
+    # (`IRepo<int>.Save(T)` is overridden by `Save(int)`), so there the parameter
+    # count alone decides.
+    is_java = str(graph.nodes[node].get("source_file") or "").endswith(".java")
+    mine = _java_params(meta.get("signature")) if is_java else None
+    compatible = []
+    for m in members:
+        other = graph.nodes[m].get("metadata") or {}
+        other_arity = other.get("arity")
+        if other_arity is None:
+            compatible.append(m)
+            continue
+        if other_arity != arity:
+            continue
+        theirs = _java_params(other.get("signature")) if is_java else None
+        if (mine is not None and theirs is not None and len(mine) == len(theirs)
+                and not all(_may_be_same_param(a, b) for a, b in zip(mine, theirs))):
+            continue
+        compatible.append(m)
+    return compatible
 
 
 def affected_nodes(
@@ -346,6 +417,17 @@ def affected_nodes(
             incoming_by_target[target].append((source, target, data))
             if data.get("relation") in ("method", "contains"):
                 members_by_owner[source].append((source, target, data))
+            # A plain undirected edge has incident reachability at either end.
+            # Explicit markers and source facts retain their proven direction.
+            source_fact = any(
+                isinstance(item.get("metadata"), dict)
+                and any(key in item["metadata"] for key in ("qt", "qml", "cpp_function", "cpp_member"))
+                for item in (data, graph.nodes[source], graph.nodes[target])
+            )
+            if "_src" not in data and "_tgt" not in data and not source_fact and not is_source_graph(graph):
+                incoming_by_target[source].append((target, source, data))
+                if data.get("relation") in ("method", "contains"):
+                    members_by_owner[target].append((target, source, data))
     member_queue = deque([seed])
     while member_queue:
         parent = member_queue.popleft()
@@ -354,7 +436,7 @@ def affected_nodes(
         else:
             member_edges = members_by_owner.get(parent, ())
         for source, target, data in member_edges:
-            if data.get("relation") not in ("method", "contains"):
+            if str(data.get("relation", "")) not in ("method", "contains"):
                 continue
             endpoints = logical_endpoints(source, target, data, directed=directed)
             if endpoints is None or endpoints[0] != parent:
@@ -413,6 +495,7 @@ def affected_nodes(
                 source, current_depth + 1, relation,
                 via_file=str(data.get("source_file") or "") or None,
                 via_location=str(data.get("source_location") or "") or None,
+                via_lines=tuple(edge_lines(data)),
             )
             hits.append(hit)
             if not queued:
@@ -483,7 +566,8 @@ def format_affected(
         if hit.via_location:
             # The relation SITE in this node's file (call/import/reference line),
             # labeled by [via_relation] so it's never mistaken for a def line.
-            location = f"{hit.via_file or data.get('source_file') or '-'}:{hit.via_location}"
+            where = ",".join(f"L{n}" for n in hit.via_lines) if len(hit.via_lines) > 1 else hit.via_location
+            location = f"{hit.via_file or data.get('source_file') or '-'}:{where}"
         else:
             location = _format_location(data)  # honest fallback: the node's own def line
         lines.append(

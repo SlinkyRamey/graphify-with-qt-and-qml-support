@@ -11,6 +11,7 @@ from networkx.readwrite import json_graph
 
 from graphify.serve import (
     _node_arg,
+    _int_arg,
     _strip_diacritics,
     _communities_from_graph,
     _score_nodes,
@@ -38,6 +39,7 @@ from graphify.serve import (
     _community_header,
     _search_tokens,
     _shortest_path_text,
+    _import_cycles_text,
 )
 
 
@@ -347,6 +349,18 @@ def test_trigram_candidates_falls_back_on_common_term():
 def test_trigram_candidates_falls_back_on_short_token():
     G = _make_big_graph()
     assert _trigram_candidates(G, ["ab"]) is None   # <3 chars -> can't trigram-filter
+
+
+def test_pruning_absent_terms_preserves_full_scan_scores_and_seeds(monkeypatch):
+    stock = _make_big_graph()
+    one_shot = stock.copy()
+    monkeypatch.setattr(one_shot, "_graphify_one_shot_query", True, raising=False)
+    terms = ["item", "zebraquokkawidget", "absentxyzzyg"]
+
+    assert _trigram_candidates(stock, terms) is None
+    expected = _score_query(stock, terms, collect_per_term_seeds=True)
+
+    assert _score_query(one_shot, terms, collect_per_term_seeds=True) == expected
 
 
 def test_score_nodes_prefilter_is_identical_to_full_scan(monkeypatch):
@@ -1884,6 +1898,24 @@ def test_resolve_single_node_still_takes_a_prefix_shorthand():
     assert _resolve_single_node(G, "email") == ("mail", None)
 
 
+def test_resolve_single_node_takes_an_exact_node_id_before_ranking():
+    """An id that tokenizes like its source path lost to that file's L1 node, so
+    the "Retry with the full node id" advice itself failed (#5343)."""
+    from graphify.serve import _resolve_single_node
+
+    G = nx.MultiDiGraph()
+    G.add_node("docs_example_skill_skill", label="example-skill/SKILL.md",
+               source_file="docs/example-skill/SKILL.md", source_location="L1")
+    G.add_node("docs_example-skill_SKILL.md", label="example-skill/SKILL.md",
+               source_file="docs/example-skill/SKILL.md")
+
+    for nid in G:
+        assert _resolve_single_node(G, nid) == (nid, None)
+    nid, err = _resolve_single_node(G, "example-skill/SKILL.md")
+    assert nid is None
+    assert err is not None and err.startswith("Ambiguous:")
+
+
 def test_resolve_single_node_prefers_an_exact_name_over_a_substring():
     from graphify.serve import _resolve_single_node
 
@@ -2321,3 +2353,113 @@ def test_query_graph_text_inheritance_filter_walks_the_hierarchy():
     assert "Context: inherits (explicit)" in text
     assert "2 nodes found" in text
     assert "helper" not in text
+
+
+def _make_two_repo_graph() -> nx.Graph:
+    """What `merge-graphs` writes for two repos: a local call, a member call it
+    resolved across the repo boundary, and a contract type both repos declare."""
+    G = nx.Graph()
+    nodes = {
+        "web::checkout": ("Checkout", "web", "web/checkout.py"),
+        "web::cart": ("Cart", "web", "web/cart.py"),
+        "web::order": ("Order", "web", "web/order.py"),
+        "pay::charge": ("charge", "pay", "pay/charge.py"),
+        "pay::order": ("Order", "pay", "pay/order.py"),
+    }
+    for nid, (label, repo, source_file) in nodes.items():
+        G.add_node(nid, label=label, repo=repo, source_file=source_file, source_location="L1", community=0)
+    G.add_edge("web::checkout", "web::cart", relation="calls", confidence="EXTRACTED", context="call")
+    G.add_edge(
+        "web::checkout", "pay::charge",
+        relation="calls", confidence="INFERRED", confidence_score=0.85, context="cross_repo",
+    )
+    G.add_edge(
+        "web::order", "pay::order",
+        relation="same_type_as", confidence="INFERRED", confidence_score=0.85, context="cross_repo",
+    )
+    return G
+
+
+def test_call_filter_keeps_calls_resolved_across_repos():
+    filtered = _filter_graph_by_context(_make_two_repo_graph(), ["call"])
+    assert set(filtered.edges()) == {("web::checkout", "web::cart"), ("web::checkout", "pay::charge")}
+
+
+def test_cross_repo_filter_still_matches_by_context():
+    filtered = _filter_graph_by_context(_make_two_repo_graph(), ["cross_repo"])
+    assert set(filtered.edges()) == {("web::checkout", "pay::charge"), ("web::order", "pay::order")}
+
+
+def test_who_calls_question_reaches_a_caller_in_another_repo():
+    text = _query_graph_text(_make_two_repo_graph(), "who calls charge", mode="bfs", depth=1, token_budget=2000)
+    assert "Context: call (heuristic)" in text
+    assert "Checkout" in text
+
+
+def test_int_arg_and_shortest_path_handle_null_arguments():
+    assert _int_arg({"depth": None}, "depth", 3, min_val=1, max_val=6) == 3
+    assert _int_arg({}, "depth", 3, min_val=1, max_val=6) == 3
+    assert _int_arg({"depth": 0}, "depth", 3, min_val=1, max_val=6) == 1
+    assert _int_arg({"depth": 99}, "depth", 3, min_val=1, max_val=6) == 6
+
+    out = _shortest_path_text(
+        _make_graph(),
+        {"source": "extract", "target": "build", "max_hops": None, "undirected": None},
+    )
+    assert "extract" in out and "build" in out
+def test_strip_diacritics_ascii_fast_path_and_unicode_folding():
+    assert _strip_diacritics("") == ""
+    assert _strip_diacritics("hello_world_123") == "hello_world_123"
+    assert _strip_diacritics(None) == ""
+    assert _strip_diacritics(123) == "123"
+    assert _strip_diacritics("café naïve résumé") == "cafe naive resume"
+
+
+def test_shortest_path_handles_mixed_int_and_str_node_ids():
+    """Mixed int/str node IDs must not raise TypeError in _path_search_graph."""
+    G = nx.DiGraph()
+    G.add_node(1, label="alpha", source_file="a.py")
+    G.add_node("n2", label="beta", source_file="b.py")
+    G.add_node(3, label="gamma", source_file="c.py")
+    G.add_edge(1, "n2", relation="calls", confidence="EXTRACTED")
+    G.add_edge("n2", 3, relation="contains", confidence="EXTRACTED")
+
+    directed_out = _shortest_path_text(G, {"source": "alpha", "target": "gamma"})
+    assert "alpha" in directed_out and "gamma" in directed_out
+
+    # Reverse `contains` hop also works in directed mode: gamma -> n2
+    rev_out = _shortest_path_text(G, {"source": "gamma", "target": "beta"})
+    assert "gamma" in rev_out and "beta" in rev_out
+
+    undirected_out = _shortest_path_text(G, {"source": "gamma", "target": "alpha", "undirected": True})
+    assert "gamma" in undirected_out and "alpha" in undirected_out
+def test_import_cycles_text_reports_cycles_and_respects_bounds():
+    G = nx.DiGraph()
+    G.add_node("a", label="a.py", source_file="a.py")
+    G.add_node("b", label="b.py", source_file="b.py")
+    G.add_node("c", label="c.py", source_file="c.py")
+    G.add_edge("a", "b", relation="imports_from", source_file="a.py")
+    G.add_edge("b", "a", relation="imports_from", source_file="b.py")
+    G.add_edge("b", "c", relation="imports_from", source_file="b.py")
+    G.add_edge("c", "a", relation="imports_from", source_file="c.py")
+
+    out = _import_cycles_text(G, {"max_cycle_length": 5, "top_n": 10})
+    assert "Import cycles (2 found):" in out
+    assert "a.py -> b.py -> a.py (length 2)" in out
+    assert "a.py -> b.py -> c.py -> a.py (length 3)" in out
+
+    bounded = _import_cycles_text(G, {"max_cycle_length": 2, "top_n": 10})
+    assert "Import cycles (1 found):" in bounded
+    assert "length 3" not in bounded
+
+    null_args = _import_cycles_text(G, {"max_cycle_length": None, "top_n": None})
+    assert "Import cycles (2 found):" in null_args
+
+    zero_top = _import_cycles_text(G, {"top_n": 0})
+    assert zero_top == "No circular import dependencies detected."
+
+    acyclic = nx.DiGraph()
+    acyclic.add_node("a", label="a.py", source_file="a.py")
+    acyclic.add_node("b", label="b.py", source_file="b.py")
+    acyclic.add_edge("a", "b", relation="imports_from", source_file="a.py")
+    assert _import_cycles_text(acyclic, {}) == "No circular import dependencies detected."
